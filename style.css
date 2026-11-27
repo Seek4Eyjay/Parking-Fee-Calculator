@@ -330,8 +330,15 @@ body.is-logged-in.animate-header .nav {
   border: none;
 }
 
-button.ghost.btn-sm {
+button.ghost.btn-sm,
+button.ghost-dark.btn-sm {
   border: 1.5px solid rgba(255, 255, 255, 0.45);
+}
+
+.btn-xs {
+  min-height: 30px;
+  padding: 4px 11px;
+  font-size: 0.82rem;
 }
 
 /* ---------- Layout ---------- */
@@ -641,8 +648,14 @@ button {
   cursor: default;
 }
 
+.ticket-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .pay-btn {
-  width: 100%;
+  flex: 2 1 12rem;
   background: #10b981;
   border-color: #10b981;
   color: #06281e;
@@ -653,6 +666,10 @@ button {
   background: #34d399;
   border-color: #34d399;
   box-shadow: 0 8px 20px rgba(16, 185, 129, 0.4);
+}
+
+.ticket-actions .ghost {
+  flex: 1 1 8rem;
 }
 
 .ghost,
@@ -686,14 +703,31 @@ button {
 }
 
 .success-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   margin: 0 0 14px;
-  padding: 9px 12px;
+  padding: 10px 12px;
   border-left: 4px solid #10b981;
   border-radius: 0 8px 8px 0;
   background: rgba(16, 185, 129, 0.16);
   color: #a7f3d0;
   font-weight: 600;
   animation: fade-up 0.25s ease-out both;
+}
+
+.notice-print-btn {
+  background: rgba(16, 185, 129, 0.24);
+  border: 1.5px solid #10b981;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.notice-print-btn:hover {
+  background: #10b981;
+  color: #06281e;
 }
 
 /* ---------- Ticket (result) ---------- */
@@ -891,7 +925,7 @@ button {
 .stat-number {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 3.3rem;
+  font-size: 3.1rem;
   font-weight: 700;
   line-height: 1;
 }
@@ -899,6 +933,13 @@ button {
 .stat-label {
   margin: 8px 0 0;
   color: var(--on-dark-muted);
+}
+
+.stat-sub {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: #a78bfa;
+  font-weight: 600;
 }
 
 .stat-pill {
@@ -1169,7 +1210,7 @@ button {
   box-shadow: 0 0 6px rgba(253, 224, 71, 0.75);
 }
 
-/* Individual Parking Stall Button inside each bay (enlarged) */
+/* Individual Parking Stall Button inside each bay */
 .slot-btn {
   display: flex;
   flex-direction: column;
@@ -1331,7 +1372,7 @@ td {
   border-bottom: 1px solid var(--edge-dark);
   color: #e9e8ff;
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
 }
 
 th {
@@ -1374,6 +1415,129 @@ tbody tr:last-child td {
 
 .log-summary:empty {
   display: none;
+}
+
+.log-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---------- Thermal Receipt Print View ---------- */
+#print-receipt-area {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 10mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body::before,
+  header,
+  #load-warning,
+  #auth-screen,
+  main {
+    display: none !important;
+  }
+
+  #print-receipt-area {
+    display: block !important;
+    width: 100%;
+    max-width: 320px;
+    margin: 0 auto;
+    padding: 16px 14px;
+    background: #ffffff;
+    color: #000000;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .receipt-header {
+    text-align: center;
+    padding-bottom: 10px;
+    border-bottom: 1.5px dashed #000;
+    margin-bottom: 10px;
+  }
+
+  .receipt-logo {
+    display: inline-block;
+    width: 28px;
+    height: 28px;
+    line-height: 26px;
+    border: 2px solid #000;
+    border-radius: 4px;
+    font-weight: 700;
+    font-size: 18px;
+    margin-bottom: 4px;
+  }
+
+  .receipt-header h2 {
+    font-family: "Courier New", Courier, monospace;
+    font-size: 16px;
+    font-weight: 700;
+    margin: 2px 0;
+    text-transform: uppercase;
+  }
+
+  .receipt-header p {
+    margin: 2px 0;
+    font-size: 11px;
+  }
+
+  .receipt-slot-box {
+    text-align: center;
+    padding: 6px;
+    margin: 8px 0;
+    border: 1.5px solid #000;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .receipt-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 4px 0;
+  }
+
+  .receipt-row span:first-child {
+    font-weight: 700;
+  }
+
+  .receipt-row span:last-child {
+    text-align: right;
+  }
+
+  .receipt-divider {
+    border: 0;
+    border-top: 1.5px dashed #000;
+    margin: 10px 0;
+  }
+
+  .receipt-total {
+    display: flex;
+    justify-content: space-between;
+    font-size: 16px;
+    font-weight: 700;
+    margin: 6px 0;
+  }
+
+  .receipt-footer {
+    text-align: center;
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1.5px dashed #000;
+    font-size: 11px;
+  }
 }
 
 /* ---------- Smaller screens ---------- */

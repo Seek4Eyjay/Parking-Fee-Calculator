@@ -113,6 +113,7 @@ const resultBox = $("result");
 const factsList = $("facts");
 const breakdownList = $("breakdown");
 const saveButton = $("save-btn");
+const printTicketBtn = $("print-ticket-btn");
 
 // Parking Map & Space Looker
 const mapStatsBox = $("map-stats");
@@ -133,11 +134,16 @@ const statsBox = $("stats");
 const rulesNote = $("rules-note");
 const ratesBody = $("rates-body");
 
+const revenueStatsBox = $("revenue-stats");
 const logSummary = $("log-summary");
+const exportCsvBtn = $("export-csv-btn");
 const logEmpty = $("log-empty");
 const logTable = $("log-table");
 const logBody = $("log-body");
 const clearLogButton = $("clear-log");
+
+// Print Receipt Container
+const printReceiptArea = $("print-receipt-area");
 
 let authMode = "login";
 let currentUser = null;
@@ -186,6 +192,15 @@ function formatDateTime(date) {
   return date.toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" });
 }
 
+function formatHourRange(hour24) {
+  const formatSingleHour = (h) => {
+    const period = h >= 12 ? "PM" : "AM";
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    return h12 + ":00 " + period;
+  };
+  return formatSingleHour(hour24) + " – " + formatSingleHour((hour24 + 1) % 24);
+}
+
 function toInputValue(date) {
   const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
   return local.toISOString().slice(0, 16);
@@ -196,6 +211,25 @@ function makeElement(tag, text, className) {
   if (text !== undefined) element.textContent = text;
   if (className) element.className = className;
   return element;
+}
+
+function showNoticeWithPrint(text, printLabel, onPrint) {
+  checkinNotice.textContent = "";
+  checkinNotice.appendChild(makeElement("span", text));
+
+  if (printLabel && typeof onPrint === "function") {
+    const btn = makeElement("button", printLabel, "btn-xs notice-print-btn");
+    btn.type = "button";
+    btn.addEventListener("click", onPrint);
+    checkinNotice.appendChild(btn);
+  }
+
+  checkinNotice.hidden = false;
+}
+
+function hideNotice() {
+  checkinNotice.hidden = true;
+  checkinNotice.textContent = "";
 }
 
 function animateLogoTransition(firstRect) {
@@ -221,6 +255,77 @@ function animateLogoTransition(firstRect) {
     logoLink.style.transform = "";
     logoLink.removeEventListener("transitionend", cleanup);
   });
+}
+
+/* =====================================================
+   THERMAL PARKING RECEIPT PRINTER
+   ===================================================== */
+function printReceipt(receiptData, receiptType) {
+  // receiptType: "checkin" (Entry Stub) or "paid" (Official Payment Receipt)
+  printReceiptArea.textContent = "";
+
+  const header = makeElement("div", undefined, "receipt-header");
+  header.appendChild(makeElement("div", "P", "receipt-logo"));
+  header.appendChild(makeElement("h2", "Parking Fee Calculator"));
+  header.appendChild(makeElement("p", receiptType === "checkin" ? "PARKING ENTRY STUB" : "OFFICIAL PARKING RECEIPT"));
+  header.appendChild(makeElement("p", "Issued: " + formatDateTime(new Date())));
+  printReceiptArea.appendChild(header);
+
+  const slotBox = makeElement("div", "BAY SLOT: " + (receiptData.slotId || "—"), "receipt-slot-box");
+  printReceiptArea.appendChild(slotBox);
+
+  const addReceiptRow = (label, value) => {
+    const row = makeElement("div", undefined, "receipt-row");
+    row.appendChild(makeElement("span", label + ":"));
+    row.appendChild(makeElement("span", value));
+    printReceiptArea.appendChild(row);
+  };
+
+  addReceiptRow("Vehicle", receiptData.label);
+  if (receiptData.detail) {
+    addReceiptRow("Detail", receiptData.detail);
+  }
+  addReceiptRow("Plate No.", receiptData.plate || "No plate");
+  addReceiptRow("Time In", formatDateTime(new Date(receiptData.entry || receiptData.timeIn)));
+
+  if (receiptType === "paid") {
+    addReceiptRow("Time Out", formatDateTime(new Date(receiptData.exit)));
+    addReceiptRow("Duration", formatDuration(receiptData.minutes));
+
+    printReceiptArea.appendChild(makeElement("hr", undefined, "receipt-divider"));
+
+    const vehicleObj = receiptData.vehicleKey ? RULES.vehicles[receiptData.vehicleKey] : null;
+    const sizeKey = vehicleObj ? vehicleObj.size : (String(receiptData.slotId).startsWith("S-") ? "small" : "large");
+    const sizeRule = RULES.sizes[sizeKey];
+    const hours = Math.floor(receiptData.minutes / 60);
+
+    addReceiptRow("Base Fee (" + sizeRule.label + ")", money(sizeRule.startFee));
+    if (hours > 0) {
+      addReceiptRow(plural(hours, "Full Hr") + " × " + money(RULES.perFullHour), money(hours * RULES.perFullHour));
+    }
+
+    printReceiptArea.appendChild(makeElement("hr", undefined, "receipt-divider"));
+
+    const totalRow = makeElement("div", undefined, "receipt-total");
+    totalRow.appendChild(makeElement("span", "TOTAL PAID:"));
+    totalRow.appendChild(makeElement("span", money(receiptData.fee)));
+    printReceiptArea.appendChild(totalRow);
+  } else {
+    printReceiptArea.appendChild(makeElement("hr", undefined, "receipt-divider"));
+    const sizeKey = String(receiptData.slotId).startsWith("S-") ? "small" : "large";
+    const sizeRule = RULES.sizes[sizeKey];
+    addReceiptRow("Starting Rate", money(sizeRule.startFee));
+    addReceiptRow("Hourly Rate", money(RULES.perFullHour) + " / full hr");
+  }
+
+  const footer = makeElement("div", undefined, "receipt-footer");
+  footer.appendChild(makeElement("p", "Attendant: " + (currentUser ? currentUser.name : "Staff")));
+  footer.appendChild(makeElement("p", receiptType === "checkin"
+    ? "Present this stub upon exit."
+    : "Thank you for parking with us!"));
+  printReceiptArea.appendChild(footer);
+
+  window.print();
 }
 
 /* =====================================================
@@ -525,7 +630,7 @@ function switchToCheckinMode(clearInputs = true) {
 
   if (clearInputs) {
     form.reset();
-    checkinNotice.hidden = true;
+    hideNotice();
   }
 
   clearError();
@@ -541,7 +646,7 @@ function switchToCheckoutMode(slotId) {
   workflowMode = "checkout";
   checkoutSlotId = slotId;
   selectedVacantSlot = null;
-  checkinNotice.hidden = true;
+  hideNotice();
 
   panelModeBar.hidden = false;
   modePill.textContent = "Vehicle Check-Out";
@@ -598,7 +703,7 @@ vehicleSelect.addEventListener("change", function () {
   }
 
   clearError();
-  checkinNotice.hidden = true;
+  hideNotice();
   updateSlotPickerDisplay();
   renderParkingMap();
 });
@@ -625,8 +730,6 @@ const LARGE_SLOTS = buildSlotIds("large");
 const SMALL_SLOTS = buildSlotIds("small");
 
 // 5 Double-loaded vertical bays (20 stalls each = 100 stalls total)
-// Left 5 columns of 10 = L-01 to L-50 (Big Vehicles)
-// Right 5 columns of 10 = S-01 to S-50 (Small Vehicles)
 const ARCHITECTURAL_BAYS = [
   {
     leftSlots:  LARGE_SLOTS.slice(0, 10),   // L-01 to L-10
@@ -719,7 +822,7 @@ function createSlotButton(slotId, query, selectedSize) {
       }
       selectedVacantSlot = slotId;
       clearError();
-      checkinNotice.hidden = true;
+      hideNotice();
       updateSlotPickerDisplay();
       renderParkingMap();
       calculatorMain.scrollIntoView({ behavior: "smooth" });
@@ -808,10 +911,8 @@ function renderParkingMap() {
   ARCHITECTURAL_BAYS.forEach(function (bay) {
     const bayEl = makeElement("div", undefined, "parking-bay");
 
-    // Top rounded concrete end-cap
     bayEl.appendChild(makeElement("div", undefined, "bay-endcap top"));
 
-    // Center row: Left 10 stalls | Lamp spine | Right 10 stalls
     const stallsWrap = makeElement("div", undefined, "bay-stalls-wrap");
 
     const leftCol = makeElement("div", undefined, "bay-col");
@@ -835,12 +936,13 @@ function renderParkingMap() {
     stallsWrap.appendChild(rightCol);
 
     bayEl.appendChild(stallsWrap);
-
-    // Bottom rounded concrete end-cap
     bayEl.appendChild(makeElement("div", undefined, "bay-endcap bottom"));
 
     lotBaysRow.appendChild(bayEl);
   });
+
+  // Keep occupancy & peak hour analytics synced
+  renderRevenueStats();
 }
 
 // Search bar filtering
@@ -874,7 +976,7 @@ form.addEventListener("submit", async function (event) {
   if (workflowMode !== "checkin") return;
 
   clearError();
-  checkinNotice.hidden = true;
+  hideNotice();
 
   const detail = vehicleDetailInput.value.trim();
   const plate = plateInput.value.trim().toUpperCase();
@@ -925,12 +1027,21 @@ form.addEventListener("submit", async function (event) {
   parkSubmitBtn.textContent = "Parking...";
 
   const parkedSlotId = selectedVacantSlot;
-  occupiedSlots[parkedSlotId] = {
+  const parkedRecord = {
+    slotId: parkedSlotId,
     vehicleKey: vehicleKey,
     label: vehicle.label,
     detail: detail,
     plate: plate,
     timeIn: entry.toISOString()
+  };
+
+  occupiedSlots[parkedSlotId] = {
+    vehicleKey: parkedRecord.vehicleKey,
+    label: parkedRecord.label,
+    detail: parkedRecord.detail,
+    plate: parkedRecord.plate,
+    timeIn: parkedRecord.timeIn
   };
 
   await persistSlotsState();
@@ -943,8 +1054,11 @@ form.addEventListener("submit", async function (event) {
   updateSlotPickerDisplay();
   renderParkingMap();
 
-  checkinNotice.textContent = "Parked! " + vehicle.label + (plate ? " (" + plate + ")" : "") + " is now in Slot " + parkedSlotId + " (Red).";
-  checkinNotice.hidden = false;
+  showNoticeWithPrint(
+    "Parked! " + vehicle.label + (plate ? " (" + plate + ")" : "") + " is now in Slot " + parkedSlotId + ".",
+    "Print entry stub",
+    () => printReceipt(parkedRecord, "checkin")
+  );
 });
 
 /* =====================================================
@@ -1038,6 +1152,11 @@ exitInput.addEventListener("change", function () {
 
 calcCheckoutBtn.addEventListener("click", runCheckoutCalculation);
 
+printTicketBtn.addEventListener("click", function () {
+  if (!lastResult) return;
+  printReceipt(lastResult, "paid");
+});
+
 /* ---------- Showing the ticket result ---------- */
 function addFact(label, value) {
   factsList.appendChild(makeElement("dt", label));
@@ -1120,6 +1239,7 @@ saveButton.addEventListener("click", async function () {
   const paidSlotId = lastResult.slotId;
   const record = {
     slotId: paidSlotId,
+    vehicleKey: lastResult.vehicleKey,
     plate: lastResult.plate,
     label: lastResult.label,
     detail: lastResult.detail,
@@ -1139,8 +1259,11 @@ saveButton.addEventListener("click", async function () {
     saveDemoSlots();
     renderLog();
     switchToCheckinMode(true);
-    checkinNotice.textContent = "Payment recorded! Slot " + paidSlotId + " is now VACANT (Green).";
-    checkinNotice.hidden = false;
+    showNoticeWithPrint(
+      "Payment recorded! Slot " + paidSlotId + " is now VACANT (Green).",
+      "Print receipt",
+      () => printReceipt(record, "paid")
+    );
     return;
   }
 
@@ -1148,12 +1271,16 @@ saveButton.addEventListener("click", async function () {
     const docRef = await userSessionsRef().add(record);
     await persistSlotsState();
 
-    log.push(Object.assign({ id: docRef.id }, record));
+    const savedRecord = Object.assign({ id: docRef.id }, record);
+    log.push(savedRecord);
     renderLog();
 
     switchToCheckinMode(true);
-    checkinNotice.textContent = "Payment recorded! Slot " + paidSlotId + " is now VACANT (Green).";
-    checkinNotice.hidden = false;
+    showNoticeWithPrint(
+      "Payment recorded! Slot " + paidSlotId + " is now VACANT (Green).",
+      "Print receipt",
+      () => printReceipt(savedRecord, "paid")
+    );
   } catch (error) {
     console.error("Failed to save paid session:", error);
     saveButton.disabled = false;
@@ -1163,8 +1290,83 @@ saveButton.addEventListener("click", async function () {
 });
 
 /* =====================================================
-   SAVED SESSIONS & CLOUD SYNC
+   LIVE REVENUE, PEAK HOURS & SAVED SESSIONS LOG
    ===================================================== */
+function renderRevenueStats() {
+  if (!revenueStatsBox) return;
+  revenueStatsBox.textContent = "";
+
+  const todayStr = new Date().toDateString();
+  let todayRevenue = 0;
+  let todayCount = 0;
+  let allTimeRevenue = 0;
+
+  // Tally arrival hours across both saved sessions and active parked vehicles
+  const hourCounts = new Array(24).fill(0);
+
+  log.forEach(function (entry) {
+    const fee = Number(entry.fee) || 0;
+    allTimeRevenue += fee;
+
+    const exitDate = new Date(entry.exit);
+    if (!isNaN(exitDate.getTime()) && exitDate.toDateString() === todayStr) {
+      todayRevenue += fee;
+      todayCount += 1;
+    }
+
+    const entryDate = new Date(entry.entry);
+    if (!isNaN(entryDate.getTime())) {
+      hourCounts[entryDate.getHours()] += 1;
+    }
+  });
+
+  Object.values(occupiedSlots).forEach(function (occ) {
+    const timeInDate = new Date(occ.timeIn);
+    if (!isNaN(timeInDate.getTime())) {
+      hourCounts[timeInDate.getHours()] += 1;
+    }
+  });
+
+  let peakHour = -1;
+  let peakCount = 0;
+  for (let h = 0; h < 24; h++) {
+    if (hourCounts[h] > peakCount) {
+      peakCount = hourCounts[h];
+      peakHour = h;
+    }
+  }
+
+  const totalCapacity = RULES.capacity.large + RULES.capacity.small;
+  const currentOccupied = Object.keys(occupiedSlots).length;
+  const occupancyPct = Math.round((currentOccupied / totalCapacity) * 100);
+
+  const cards = [
+    {
+      number: money(todayRevenue),
+      label: "Today's revenue",
+      sub: plural(todayCount, "vehicle") + " checked out today"
+    },
+    {
+      number: money(allTimeRevenue),
+      label: "All-time revenue",
+      sub: plural(log.length, "paid session") + " total"
+    },
+    {
+      number: peakHour >= 0 ? formatHourRange(peakHour) : "No traffic yet",
+      label: "Peak arrival hour",
+      sub: (peakHour >= 0 ? plural(peakCount, "vehicle") + " • " : "") + occupancyPct + "% lot occupied now"
+    }
+  ];
+
+  cards.forEach(function (item) {
+    const card = makeElement("div", undefined, "stat");
+    card.appendChild(makeElement("p", item.number, "stat-number"));
+    card.appendChild(makeElement("p", item.label, "stat-label"));
+    card.appendChild(makeElement("p", item.sub, "stat-sub"));
+    revenueStatsBox.appendChild(card);
+  });
+}
+
 function userDocRef() {
   return db.collection("users").doc(currentUser.uid);
 }
@@ -1205,6 +1407,7 @@ async function loadCloudData() {
 }
 
 function renderLog() {
+  renderRevenueStats();
   logBody.textContent = "";
 
   const hasRows = log.length > 0;
@@ -1212,6 +1415,7 @@ function renderLog() {
   logTable.parentElement.hidden = !hasRows;
   logEmpty.hidden = hasRows;
   clearLogButton.hidden = !hasRows;
+  exportCsvBtn.hidden = !hasRows;
 
   if (!hasRows) {
     logSummary.textContent = "";
@@ -1231,12 +1435,79 @@ function renderLog() {
     row.appendChild(makeElement("td", formatDateTime(new Date(entry.exit))));
     row.appendChild(makeElement("td", formatDuration(entry.minutes)));
     row.appendChild(makeElement("td", money(entry.fee), "num"));
+
+    const actionCell = makeElement("td", undefined, "num");
+    const reprintBtn = makeElement("button", "Print", "ghost btn-xs");
+    reprintBtn.type = "button";
+    reprintBtn.title = "Print thermal receipt for this session";
+    reprintBtn.addEventListener("click", function () {
+      printReceipt(entry, "paid");
+    });
+    actionCell.appendChild(reprintBtn);
+    row.appendChild(actionCell);
+
     logBody.appendChild(row);
   });
 
   const owner = currentUser ? currentUser.name + "'s log: " : "";
   logSummary.textContent = owner + plural(log.length, "paid session") + " saved, " + money(total) + " collected in total.";
 }
+
+/* ---------- Export Saved Sessions to CSV ---------- */
+function csvEscape(value) {
+  const str = String(value ?? "");
+  if (/[",\n\r]/.test(str)) {
+    return '"' + str.replace(/"/g, '""') + '"';
+  }
+  return str;
+}
+
+exportCsvBtn.addEventListener("click", function () {
+  if (log.length === 0) return;
+
+  const headers = [
+    "Slot",
+    "Plate Number",
+    "Vehicle Type",
+    "Vehicle Detail",
+    "Time In",
+    "Time Out",
+    "Minutes Parked",
+    "Duration",
+    "Fee Paid (PHP)"
+  ];
+
+  const rows = [headers.map(csvEscape).join(",")];
+
+  log.forEach(function (entry) {
+    const row = [
+      entry.slotId || "",
+      entry.plate || "No plate",
+      entry.label || "",
+      entry.detail || "",
+      formatDateTime(new Date(entry.entry)),
+      formatDateTime(new Date(entry.exit)),
+      entry.minutes,
+      formatDuration(entry.minutes),
+      Number(entry.fee).toFixed(2)
+    ];
+    rows.push(row.map(csvEscape).join(","));
+  });
+
+  // Prefix UTF-8 BOM so Excel renders cleanly
+  const csvContent = "\uFEFF" + rows.join("\r\n");
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+
+  const dateStamp = new Date().toISOString().slice(0, 10);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "parking-sessions-" + dateStamp + ".csv";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+});
 
 clearLogButton.addEventListener("click", async function () {
   if (!currentUser || !window.confirm("Delete all of your saved sessions?")) return;

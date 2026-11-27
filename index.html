@@ -135,7 +135,7 @@
         </div>
 
         <p id="error" class="error" role="alert" hidden></p>
-        <p id="checkin-notice" class="success-note" role="status" hidden></p>
+        <div id="checkin-notice" class="success-note" role="status" hidden></div>
 
         <div class="actions" id="checkin-actions">
           <button type="submit" class="primary" id="park-submit-btn">Park vehicle in slot</button>
@@ -169,7 +169,10 @@
           <dl class="facts" id="facts"></dl>
           <h3>How the fee was worked out</h3>
           <ul class="breakdown" id="breakdown"></ul>
-          <button type="button" id="save-btn" class="primary pay-btn">Paid Now &amp; Save to Log</button>
+          <div class="ticket-actions">
+            <button type="button" id="save-btn" class="primary pay-btn">Paid Now &amp; Save to Log</button>
+            <button type="button" id="print-ticket-btn" class="ghost">Print receipt</button>
+          </div>
         </div>
       </div>
     </section>
@@ -274,12 +277,19 @@
       </div>
     </section>
 
-    <!-- Saved sessions -->
+    <!-- Saved sessions & Revenue Summary -->
     <section class="section wide" id="log" aria-labelledby="log-title">
       <h2 id="log-title" class="section-title">Saved <strong>sessions</strong></h2>
+
+      <!-- Today's Revenue, All-Time Revenue & Peak Hours Summary -->
+      <div class="stats" id="revenue-stats"></div>
+
       <div class="log-bar">
         <p id="log-summary" class="log-summary"></p>
-        <button type="button" id="clear-log" class="ghost-dark">Clear log</button>
+        <div class="log-actions">
+          <button type="button" id="export-csv-btn" class="ghost-dark btn-sm" hidden>Export CSV</button>
+          <button type="button" id="clear-log" class="ghost-dark btn-sm" hidden>Clear log</button>
+        </div>
       </div>
       <p id="log-empty" class="placeholder">No paid sessions saved yet. Check out a parked vehicle and click Paid Now.</p>
       <div class="table-card">
@@ -294,6 +304,7 @@
               <th scope="col">Time out</th>
               <th scope="col">Time parked</th>
               <th scope="col" class="num">Fee paid</th>
+              <th scope="col" class="num">Receipt</th>
             </tr>
           </thead>
           <tbody id="log-body"></tbody>
@@ -302,6 +313,9 @@
     </section>
 
   </main>
+
+  <!-- Thermal Print Receipt Container (Hidden on screen, visible only when printing) -->
+  <div id="print-receipt-area" aria-hidden="true"></div>
 
   <!-- Firebase SDKs -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
