@@ -1,0 +1,19 @@
+{
+  "name": "Parking Fee Calculator",
+  "short_name": "Parking Calc",
+  "description": "100-slot parking bay manager, automated fee calculator, thermal receipt printer, and session logger.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0a3a",
+  "theme_color": "#0b0a3a",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

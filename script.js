@@ -261,7 +261,6 @@ function animateLogoTransition(firstRect) {
    THERMAL PARKING RECEIPT PRINTER
    ===================================================== */
 function printReceipt(receiptData, receiptType) {
-  // receiptType: "checkin" (Entry Stub) or "paid" (Official Payment Receipt)
   printReceiptArea.textContent = "";
 
   const header = makeElement("div", undefined, "receipt-header");
@@ -1301,7 +1300,6 @@ function renderRevenueStats() {
   let todayCount = 0;
   let allTimeRevenue = 0;
 
-  // Tally arrival hours across both saved sessions and active parked vehicles
   const hourCounts = new Array(24).fill(0);
 
   log.forEach(function (entry) {
@@ -1494,7 +1492,6 @@ exportCsvBtn.addEventListener("click", function () {
     rows.push(row.map(csvEscape).join(","));
   });
 
-  // Prefix UTF-8 BOM so Excel renders cleanly
   const csvContent = "\uFEFF" + rows.join("\r\n");
   const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
@@ -1609,5 +1606,46 @@ auth.onAuthStateChanged(async function (user) {
 
   if (user) {
     await enterApp(user, shouldAnimate);
+  }
+});
+
+/* =====================================================
+   PWA SERVICE WORKER & INSTALL PROMPT
+   ===================================================== */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./sw.js").catch(function (err) {
+      console.warn("Service worker registration failed:", err);
+    });
+  });
+}
+
+let deferredInstallPrompt = null;
+const installAppBtn = $("install-app-btn");
+
+window.addEventListener("beforeinstallprompt", function (event) {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  if (installAppBtn) {
+    installAppBtn.hidden = false;
+  }
+});
+
+if (installAppBtn) {
+  installAppBtn.addEventListener("click", async function () {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    const choice = await deferredInstallPrompt.userChoice;
+    if (choice.outcome === "accepted") {
+      installAppBtn.hidden = true;
+    }
+    deferredInstallPrompt = null;
+  });
+}
+
+window.addEventListener("appinstalled", function () {
+  deferredInstallPrompt = null;
+  if (installAppBtn) {
+    installAppBtn.hidden = true;
   }
 });
