@@ -17,7 +17,15 @@ const auth = firebase.auth();
 const db = firebase.firestore();
 
 /* =====================================================
-   2. PARKING RULES & CAPACITY
+   2. OPTIONAL DIRECT PACKAGE URLS (Set if you upload .exe / Play Store link)
+   ===================================================== */
+const APP_PACKAGES = {
+  playStoreUrl: "", // Example: "https://play.google.com/store/apps/details?id=com.yourname.parkingcalc"
+  pcExeUrl: ""      // Example: "./ParkingFeeCalculator-Setup.exe"
+};
+
+/* =====================================================
+   3. PARKING RULES & CAPACITY
    ===================================================== */
 const RULES = {
   currency: "₱",
@@ -1610,7 +1618,7 @@ auth.onAuthStateChanged(async function (user) {
 });
 
 /* =====================================================
-   PWA SERVICE WORKER & INSTALL PROMPT
+   PWA SERVICE WORKER & BOTTOM DOWNLOAD BUTTONS
    ===================================================== */
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function () {
@@ -1621,31 +1629,142 @@ if ("serviceWorker" in navigator) {
 }
 
 let deferredInstallPrompt = null;
-const installAppBtn = $("install-app-btn");
+const downloadAndroidBtn = $("download-android-btn");
+const downloadPcBtn = $("download-pc-btn");
+const downloadModal = $("download-modal");
+const downloadModalTitle = $("download-modal-title");
+const downloadModalDesc = $("download-modal-desc");
+const downloadModalSteps = $("download-modal-steps");
+const downloadDirectLink = $("download-direct-link");
+const modalPwaInstallBtn = $("modal-pwa-install-btn");
+const closeDownloadModal = $("close-download-modal");
+const modalDoneBtn = $("modal-done-btn");
 
 window.addEventListener("beforeinstallprompt", function (event) {
   event.preventDefault();
   deferredInstallPrompt = event;
-  if (installAppBtn) {
-    installAppBtn.hidden = false;
-  }
 });
-
-if (installAppBtn) {
-  installAppBtn.addEventListener("click", async function () {
-    if (!deferredInstallPrompt) return;
-    deferredInstallPrompt.prompt();
-    const choice = await deferredInstallPrompt.userChoice;
-    if (choice.outcome === "accepted") {
-      installAppBtn.hidden = true;
-    }
-    deferredInstallPrompt = null;
-  });
-}
 
 window.addEventListener("appinstalled", function () {
   deferredInstallPrompt = null;
-  if (installAppBtn) {
-    installAppBtn.hidden = true;
+  if (downloadModal && downloadModal.open) {
+    downloadModal.close();
   }
 });
+
+async function triggerPwaPrompt() {
+  if (!deferredInstallPrompt) return false;
+  deferredInstallPrompt.prompt();
+  const choice = await deferredInstallPrompt.userChoice;
+  if (choice.outcome === "accepted") {
+    deferredInstallPrompt = null;
+  }
+  return true;
+}
+
+function openDownloadModal(platform) {
+  if (!downloadModal) return;
+
+  downloadDirectLink.hidden = true;
+  modalPwaInstallBtn.hidden = true;
+  downloadModalSteps.textContent = "";
+
+  const list = document.createElement("ol");
+
+  if (platform === "android") {
+    downloadModalTitle.textContent = "Google Play / Android App";
+    if (APP_PACKAGES.playStoreUrl) {
+      downloadModalDesc.textContent = "Get the Parking Fee Calculator app on your Android phone or tablet.";
+      downloadDirectLink.href = APP_PACKAGES.playStoreUrl;
+      downloadDirectLink.removeAttribute("download");
+      downloadDirectLink.target = "_blank";
+      downloadDirectLink.rel = "noopener";
+      downloadDirectLink.textContent = "Open in Google Play";
+      downloadDirectLink.hidden = false;
+    } else {
+      downloadModalDesc.textContent = "Install the Android app directly from your browser onto your home screen:";
+      [
+        "Open this page in Google Chrome on your Android device.",
+        "Tap the three-dots menu (⋮) in the top-right corner.",
+        "Tap Install app or Add to Home screen to create the app icon."
+      ].forEach(function (step) {
+        list.appendChild(makeElement("li", step));
+      });
+      downloadModalSteps.appendChild(list);
+    }
+  } else {
+    downloadModalTitle.textContent = "PC Installer (.EXE) for Windows";
+    if (APP_PACKAGES.pcExeUrl) {
+      downloadModalDesc.textContent = "Download the standalone Windows desktop installer (.exe) for Parking Fee Calculator.";
+      downloadDirectLink.href = APP_PACKAGES.pcExeUrl;
+      downloadDirectLink.setAttribute("download", "");
+      downloadDirectLink.removeAttribute("target");
+      downloadDirectLink.textContent = "Download .EXE";
+      downloadDirectLink.hidden = false;
+    } else {
+      downloadModalDesc.textContent = "Install the standalone Windows PC desktop application right now:";
+      [
+        "Open this page in Google Chrome or Microsoft Edge on Windows.",
+        "Click the Install icon (⊕) on the right side of the address bar, or open the browser menu (⋮ / ⋯) → Apps → Install this site as an app.",
+        "Launch Parking Fee Calculator anytime from your Windows Desktop or Start Menu."
+      ].forEach(function (step) {
+        list.appendChild(makeElement("li", step));
+      });
+      downloadModalSteps.appendChild(list);
+    }
+  }
+
+  if (deferredInstallPrompt) {
+    modalPwaInstallBtn.hidden = false;
+  }
+
+  if (typeof downloadModal.showModal === "function") {
+    downloadModal.showModal();
+  }
+}
+
+if (downloadAndroidBtn) {
+  downloadAndroidBtn.addEventListener("click", async function () {
+    if (APP_PACKAGES.playStoreUrl) {
+      window.open(APP_PACKAGES.playStoreUrl, "_blank", "noopener");
+      return;
+    }
+    const prompted = await triggerPwaPrompt();
+    if (!prompted) {
+      openDownloadModal("android");
+    }
+  });
+}
+
+if (downloadPcBtn) {
+  downloadPcBtn.addEventListener("click", async function () {
+    if (APP_PACKAGES.pcExeUrl) {
+      const link = document.createElement("a");
+      link.href = APP_PACKAGES.pcExeUrl;
+      link.download = "";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      return;
+    }
+    const prompted = await triggerPwaPrompt();
+    if (!prompted) {
+      openDownloadModal("pc");
+    }
+  });
+}
+
+if (modalPwaInstallBtn) {
+  modalPwaInstallBtn.addEventListener("click", async function () {
+    await triggerPwaPrompt();
+    downloadModal.close();
+  });
+}
+
+if (closeDownloadModal) {
+  closeDownloadModal.addEventListener("click", () => downloadModal.close());
+}
+
+if (modalDoneBtn) {
+  modalDoneBtn.addEventListener("click", () => downloadModal.close());
+}
