@@ -1,13 +1,15 @@
 "use strict";
 
-const CACHE_NAME = "parking-fee-calc-v1";
+const CACHE_NAME = "parking-fee-calc-v2";
 const APP_ASSETS = [
   "./",
   "./index.html",
   "./style.css",
   "./script.js",
   "./manifest.json",
-  "./icon.svg"
+  "./icon.svg",
+  "./icon-192.png",
+  "./icon-512.png"
 ];
 
 self.addEventListener("install", function (event) {
@@ -38,7 +40,6 @@ self.addEventListener("fetch", function (event) {
   if (event.request.method !== "GET") return;
 
   const url = new URL(event.request.url);
-  // Let Firebase and Google Fonts requests go directly to the network
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
