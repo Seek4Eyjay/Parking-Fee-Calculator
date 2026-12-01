@@ -1,5 +1,4 @@
 {
-  "id": "./index.html",
   "name": "Parking Fee Calculator",
   "short_name": "Parking Calc",
   "description": "100-slot parking bay manager, automated fee calculator, thermal receipt printer, and session logger.",
@@ -9,8 +8,6 @@
   "orientation": "any",
   "background_color": "#0b0a3a",
   "theme_color": "#0b0a3a",
-  "prefer_related_applications": false,
-  "categories": ["business", "productivity", "utilities"],
   "icons": [
     {
       "src": "./icon-192.png",
@@ -22,35 +19,13 @@
       "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
+      "purpose": "any maskable"
     },
     {
       "src": "./icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
-    }
-  ],
-  "screenshots": [
-    {
-      "src": "./screenshot-desktop.png",
-      "sizes": "1280x720",
-      "type": "image/png",
-      "form_factor": "wide",
-      "label": "Parking Bay Map and Fee Calculator on Desktop"
-    },
-    {
-      "src": "./screenshot-mobile.png",
-      "sizes": "540x960",
-      "type": "image/png",
-      "form_factor": "narrow",
-      "label": "Parking Bay Map and Fee Calculator on Mobile"
     }
   ]
 }

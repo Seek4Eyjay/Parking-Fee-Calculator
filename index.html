@@ -100,7 +100,6 @@
       <p class="panel-guide" id="panel-guide">Choose the vehicle type, pick an available green slot on the map below, and set Time in.</p>
 
       <form id="fee-form" novalidate>
-        <!-- Selected Parking Slot Indicator -->
         <div class="field">
           <label for="selected-slot-display">Parking slot</label>
           <div class="slot-picker-box" id="slot-picker-box">
@@ -132,7 +131,6 @@
           </div>
         </div>
 
-        <!-- Shown when checking out a Red (Taken) parking slot -->
         <div class="field" id="exit-field" hidden>
           <label for="exit">Time out</label>
           <div class="with-action">
@@ -188,13 +186,10 @@
     <section class="section wide" id="parking-map" aria-labelledby="map-title">
       <h2 id="map-title" class="section-title">Parking space <strong>looker &amp; map</strong></h2>
 
-      <!-- Capacity Looker Summary -->
       <div class="stats" id="map-stats"></div>
 
-      <!-- Full Lot / Zone Warning Banner -->
       <p id="lot-full-banner" class="full-alert" role="status" hidden></p>
 
-      <!-- Search & Filter Bar -->
       <div class="panel map-toolbar">
         <div class="map-toolbar-header">
           <div>
@@ -216,7 +211,6 @@
         </div>
       </div>
 
-      <!-- Architectural Overhead Parking Lot Map (5 Double-Loaded Bays = 100 Slots) -->
       <div class="parking-lot-board">
         <div class="lot-top-bar">
           <div class="zone-badges">
@@ -232,7 +226,6 @@
 
         <div class="lot-scroll-container">
           <div class="lot-architectural-wrap">
-            <!-- Left Enclosed Parking Yard (Driveway + 5 Vertical Bays) -->
             <div class="lot-enclosure">
               <div class="perimeter-road top" aria-hidden="true">
                 <span>DRIVEWAY</span>
@@ -245,7 +238,6 @@
               </div>
             </div>
 
-            <!-- Right Entrance / Exit Gates & Thin Blank Median -->
             <div class="lot-right-wing">
               <div class="gate-lane top">
                 <span class="gate-arrow" aria-hidden="true">◄</span>
@@ -288,7 +280,6 @@
     <section class="section wide" id="log" aria-labelledby="log-title">
       <h2 id="log-title" class="section-title">Saved <strong>sessions</strong></h2>
 
-      <!-- Today's Revenue, All-Time Revenue & Peak Hours Summary -->
       <div class="stats" id="revenue-stats"></div>
 
       <div class="log-bar">
@@ -324,18 +315,13 @@
   <!-- Bottom App Download Buttons (Outside Sign-In & Outside Saved Sessions) -->
   <section class="app-download-section" aria-label="Download application">
     <div class="download-buttons">
-      <!-- Left Button: Google Play -->
       <button type="button" id="download-android-btn" class="ghost download-btn">
         <svg class="download-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M3.5 2.6v18.8l9.1-9.4L3.5 2.6z"/>
-          <path d="M4.6 2.1l9.1 9.1 2.7-2.8L5.7 2.2c-.4-.2-.8-.2-1.1-.1z"/>
-          <path d="M4.6 21.9c.3.1.7.1 1.1-.1l10.7-6.2-2.7-2.8-9.1 9.1z"/>
-          <path d="M17.5 9.1l-2.7 2.9 2.7 2.9 3.1-1.8c.8-.5.8-1.7 0-2.2l-3.1-1.8z"/>
+          <path d="M17.523 15.341a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm-11.046 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm11.405-6.02l1.997-3.46a.416.416 0 0 0-.152-.567.416.416 0 0 0-.568.152L17.137 8.95C15.613 8.257 13.86 7.87 12 7.87c-1.86 0-3.613.387-5.137 1.08L4.841 5.446a.416.416 0 0 0-.568-.152.416.416 0 0 0-.152.567l1.997 3.46C2.688 11.186.343 14.658 0 18.76h24c-.343-4.102-2.688-7.574-6.118-9.439z"/>
         </svg>
-        <span>Google Play</span>
+        <span>Android</span>
       </button>
 
-      <!-- Right Button: Windows PC -->
       <button type="button" id="download-pc-btn" class="primary download-btn">
         <svg class="download-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="2" y="3" width="20" height="14" rx="2"/>
@@ -347,24 +333,23 @@
     </div>
   </section>
 
-  <!-- Install / Download Guidance Modal -->
+  <!-- Install Guidance Modal -->
   <dialog id="download-modal" class="download-modal" aria-labelledby="download-modal-title">
     <div class="download-modal-card">
       <div class="download-modal-head">
-        <h3 id="download-modal-title">Download Application</h3>
+        <h3 id="download-modal-title">Install Application</h3>
         <button type="button" id="close-download-modal" class="ghost btn-sm" aria-label="Close">✕</button>
       </div>
       <p id="download-modal-desc" class="download-modal-desc"></p>
       <div id="download-modal-steps" class="download-modal-steps"></div>
       <div class="download-modal-actions">
-        <a id="download-direct-link" class="primary modal-link-btn" href="#" download hidden>Download File</a>
         <button type="button" id="modal-pwa-install-btn" class="primary" hidden>Install Now</button>
         <button type="button" id="modal-done-btn" class="ghost">Close</button>
       </div>
     </div>
   </dialog>
 
-  <!-- Thermal Print Receipt Container (Hidden on screen, visible only when printing) -->
+  <!-- Thermal Print Receipt Container -->
   <div id="print-receipt-area" aria-hidden="true"></div>
 
   <!-- Firebase SDKs -->

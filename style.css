@@ -70,7 +70,6 @@ body {
   line-height: 1.5;
 }
 
-/* Subtle ambient background glow */
 body::before {
   content: "";
   position: fixed;
@@ -174,7 +173,6 @@ button:focus-visible {
   min-width: 0;
 }
 
-/* Logged-out state: only centered logo in the header */
 body:not(.is-logged-in) .topbar {
   justify-content: center;
 }
@@ -188,7 +186,6 @@ body:not(.is-logged-in) .brand-text {
   display: none;
 }
 
-/* Smooth reveal when transitioning from login to main app */
 body.is-logged-in.animate-header .brand-text h1 {
   animation: brand-title-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
 }
@@ -420,7 +417,6 @@ button.ghost-dark.btn-sm {
   line-height: 1.4;
 }
 
-/* Slot picker status box inside the form */
 .slot-picker-box {
   display: flex;
   align-items: center;
@@ -1047,7 +1043,6 @@ button {
   flex: 1 1 auto;
 }
 
-/* Overhead Parking Lot Visual Board */
 .parking-lot-board {
   padding: 18px;
   background: rgba(9, 10, 42, 0.82);
@@ -1094,7 +1089,6 @@ button {
   padding-bottom: 4px;
 }
 
-/* Architectural 5-Bay Layout */
 .lot-architectural-wrap {
   display: flex;
   align-items: stretch;
@@ -1136,7 +1130,6 @@ button {
   border-top: 1px dashed rgba(255, 255, 255, 0.16);
 }
 
-/* 5 Double-Loaded Vertical Bays */
 .lot-bays-row {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -1149,7 +1142,6 @@ button {
   align-items: stretch;
 }
 
-/* Rounded concrete end-cap islands at top & bottom of each bay */
 .bay-endcap {
   height: 14px;
   background: rgba(255, 255, 255, 0.11);
@@ -1165,7 +1157,6 @@ button {
   margin-top: 4px;
 }
 
-/* Two columns of 10 stalls separated by the lamp-post spine */
 .bay-stalls-wrap {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 10px minmax(0, 1fr);
@@ -1178,7 +1169,6 @@ button {
   gap: 4px;
 }
 
-/* Central spine with 5 parking lot lamp posts */
 .bay-spine {
   position: relative;
   display: flex;
@@ -1210,7 +1200,6 @@ button {
   box-shadow: 0 0 6px rgba(253, 224, 71, 0.75);
 }
 
-/* Individual Parking Stall Button inside each bay */
 .slot-btn {
   display: flex;
   flex-direction: column;
@@ -1240,7 +1229,6 @@ button {
   z-index: 2;
 }
 
-/* Disabled opposite-size vacant slots */
 .slot-btn.is-vacant:disabled {
   background: rgba(255, 255, 255, 0.035);
   border-color: rgba(255, 255, 255, 0.13);
@@ -1299,7 +1287,6 @@ button {
   opacity: 0.9;
 }
 
-/* Right Wing: Thin Entrance/Exit & Thin Blank Median */
 .lot-right-wing {
   flex: 0 0 82px;
   display: flex;
@@ -1455,7 +1442,7 @@ tbody tr:last-child td {
   color: #ffffff;
 }
 
-/* ---------- Download Guidance Modal ---------- */
+/* ---------- Install Guidance Modal ---------- */
 .download-modal {
   max-width: 460px;
   width: calc(100% - 32px);
@@ -1519,17 +1506,6 @@ tbody tr:last-child td {
   flex-wrap: wrap;
   gap: 10px;
   justify-content: flex-end;
-}
-
-.modal-link-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 9px 20px;
-  border-radius: 999px;
-  font-weight: 600;
-  text-decoration: none;
 }
 
 /* ---------- Thermal Receipt Print View ---------- */

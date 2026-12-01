@@ -17,15 +17,7 @@ const auth = firebase.auth();
 const db = firebase.firestore();
 
 /* =====================================================
-   2. OPTIONAL DIRECT PACKAGE URLS (Set if you upload .exe / Play Store link)
-   ===================================================== */
-const APP_PACKAGES = {
-  playStoreUrl: "", // Example: "https://play.google.com/store/apps/details?id=com.yourname.parkingcalc"
-  pcExeUrl: ""      // Example: "./ParkingFeeCalculator-Setup.exe"
-};
-
-/* =====================================================
-   3. PARKING RULES & CAPACITY
+   2. PARKING RULES & CAPACITY
    ===================================================== */
 const RULES = {
   currency: "₱",
@@ -157,9 +149,8 @@ let authMode = "login";
 let currentUser = null;
 let lastResult = null;
 let log = [];
-let occupiedSlots = {}; // Map of slotId -> { vehicleKey, label, detail, plate, timeIn }
+let occupiedSlots = {};
 
-// Workflow state: "checkin" or "checkout"
 let workflowMode = "checkin";
 let selectedVacantSlot = null;
 let checkoutSlotId = null;
@@ -336,7 +327,7 @@ function printReceipt(receiptData, receiptType) {
 }
 
 /* =====================================================
-   DEMO STORAGE HELPERS (Temporary per browser tab)
+   DEMO STORAGE HELPERS
    ===================================================== */
 function loadDemoLog() {
   try {
@@ -660,20 +651,17 @@ function switchToCheckoutMode(slotId) {
   entryTitle.textContent = "Check out Slot " + slotId;
   panelGuide.textContent = "Set Time out (or click Use current time) to see the total fee, then click Paid Now.";
 
-  // Load parked vehicle details into the form
   vehicleSelect.value = occupant.vehicleKey;
   vehicleDetailInput.value = occupant.detail || "";
   plateInput.value = occupant.plate || "";
   entryInput.value = toInputValue(new Date(occupant.timeIn));
 
-  // Lock check-in details so they match the parked record
   vehicleSelect.disabled = true;
   vehicleDetailInput.disabled = true;
   plateInput.disabled = true;
   entryInput.disabled = true;
   nowInButton.hidden = true;
 
-  // Show Time Out field ready for departure
   exitField.hidden = false;
   exitInput.value = "";
   checkinActions.hidden = true;
@@ -697,7 +685,6 @@ resetCheckinBtn.addEventListener("click", function () {
   switchToCheckinMode(true);
 });
 
-// When Vehicle Type changes during Check-In, lock the opposite parking area
 vehicleSelect.addEventListener("change", function () {
   if (workflowMode !== "checkin") return;
 
@@ -736,27 +723,26 @@ function buildSlotIds(sizeKey) {
 const LARGE_SLOTS = buildSlotIds("large");
 const SMALL_SLOTS = buildSlotIds("small");
 
-// 5 Double-loaded vertical bays (20 stalls each = 100 stalls total)
 const ARCHITECTURAL_BAYS = [
   {
-    leftSlots:  LARGE_SLOTS.slice(0, 10),   // L-01 to L-10
-    rightSlots: LARGE_SLOTS.slice(10, 20)   // L-11 to L-20
+    leftSlots:  LARGE_SLOTS.slice(0, 10),
+    rightSlots: LARGE_SLOTS.slice(10, 20)
   },
   {
-    leftSlots:  LARGE_SLOTS.slice(20, 30),  // L-21 to L-30
-    rightSlots: LARGE_SLOTS.slice(30, 40)   // L-31 to L-40
+    leftSlots:  LARGE_SLOTS.slice(20, 30),
+    rightSlots: LARGE_SLOTS.slice(30, 40)
   },
   {
-    leftSlots:  LARGE_SLOTS.slice(40, 50),  // L-41 to L-50
-    rightSlots: SMALL_SLOTS.slice(0, 10)    // S-01 to S-10
+    leftSlots:  LARGE_SLOTS.slice(40, 50),
+    rightSlots: SMALL_SLOTS.slice(0, 10)
   },
   {
-    leftSlots:  SMALL_SLOTS.slice(10, 20),  // S-11 to S-20
-    rightSlots: SMALL_SLOTS.slice(20, 30)   // S-21 to S-30
+    leftSlots:  SMALL_SLOTS.slice(10, 20),
+    rightSlots: SMALL_SLOTS.slice(20, 30)
   },
   {
-    leftSlots:  SMALL_SLOTS.slice(30, 40),  // S-31 to S-40
-    rightSlots: SMALL_SLOTS.slice(40, 50)   // S-41 to S-50
+    leftSlots:  SMALL_SLOTS.slice(30, 40),
+    rightSlots: SMALL_SLOTS.slice(40, 50)
   }
 ];
 
@@ -803,7 +789,6 @@ function createSlotButton(slotId, query, selectedSize) {
   }
   btn.className = classes;
 
-  // Enforce size lock on vacant slots: cannot click opposite parking area
   if (!isTaken && zoneSize !== selectedSize) {
     btn.disabled = true;
     btn.title = slotId + " — Locked (Select a " + RULES.sizes[zoneSize].label.toLowerCase() + " in Vehicle type first)";
@@ -849,7 +834,6 @@ function renderParkingMap() {
   const totalCapacity = RULES.capacity.large + RULES.capacity.small;
   const totalVacant = totalCapacity - totalOccupied;
 
-  // 1. Capacity Looker Stat Cards
   mapStatsBox.textContent = "";
 
   const statItems = [
@@ -881,7 +865,6 @@ function renderParkingMap() {
     mapStatsBox.appendChild(card);
   });
 
-  // 2. Full Alert Banner
   if (totalVacant === 0) {
     lotFullBanner.textContent = "PARKING AREA FULL: All 50 Big vehicle slots and 50 Small vehicle slots are currently taken.";
     lotFullBanner.hidden = false;
@@ -895,7 +878,6 @@ function renderParkingMap() {
     lotFullBanner.hidden = true;
   }
 
-  // 3. Zone Badges & Size-Lock Hint
   const selectedSize = getSelectedVehicleSize();
   largeZoneCount.textContent = "(" + largeVacant + "/" + RULES.capacity.large + ")";
   smallZoneCount.textContent = "(" + smallVacant + "/" + RULES.capacity.small + ")";
@@ -911,7 +893,6 @@ function renderParkingMap() {
     sizeLockHint.textContent = "Checking out Slot " + checkoutSlotId + ". Click any other red slot to switch.";
   }
 
-  // 4. Render 5 Architectural Double-Loaded Bays
   const query = slotSearchInput.value.trim().toLowerCase();
   lotBaysRow.textContent = "";
 
@@ -948,11 +929,9 @@ function renderParkingMap() {
     lotBaysRow.appendChild(bayEl);
   });
 
-  // Keep occupancy & peak hour analytics synced
   renderRevenueStats();
 }
 
-// Search bar filtering
 slotSearchInput.addEventListener("input", function () {
   clearSearchBtn.hidden = slotSearchInput.value.trim() === "";
   renderParkingMap();
@@ -964,7 +943,6 @@ clearSearchBtn.addEventListener("click", function () {
   renderParkingMap();
 });
 
-// Reset entire parking lot map
 resetMapBtn.addEventListener("click", async function () {
   if (Object.keys(occupiedSlots).length === 0) return;
   if (!window.confirm("Mark all 100 parking spaces (Big & Small) as vacant?")) return;
@@ -976,7 +954,7 @@ resetMapBtn.addEventListener("click", async function () {
 });
 
 /* =====================================================
-   CHECK-IN SUBMIT (PARK VEHICLE IN SELECTED GREEN SLOT)
+   CHECK-IN SUBMIT
    ===================================================== */
 form.addEventListener("submit", async function (event) {
   event.preventDefault();
@@ -1164,7 +1142,6 @@ printTicketBtn.addEventListener("click", function () {
   printReceipt(lastResult, "paid");
 });
 
-/* ---------- Showing the ticket result ---------- */
 function addFact(label, value) {
   factsList.appendChild(makeElement("dt", label));
   factsList.appendChild(makeElement("dd", value));
@@ -1257,7 +1234,6 @@ saveButton.addEventListener("click", async function () {
     createdAtMs: Date.now()
   };
 
-  // Free the parking slot (turns Red -> Green)
   delete occupiedSlots[paidSlotId];
 
   if (currentUser.isDemo) {
@@ -1459,7 +1435,6 @@ function renderLog() {
   logSummary.textContent = owner + plural(log.length, "paid session") + " saved, " + money(total) + " collected in total.";
 }
 
-/* ---------- Export Saved Sessions to CSV ---------- */
 function csvEscape(value) {
   const str = String(value ?? "");
   if (/[",\n\r]/.test(str)) {
@@ -1588,7 +1563,6 @@ function renderRules() {
 /* ---------- Start ---------- */
 renderRules();
 
-// Restore active Demo session on page refresh
 let hasActiveDemo = false;
 try {
   hasActiveDemo = sessionStorage.getItem(DEMO_ACTIVE_KEY) === "true";
@@ -1621,8 +1595,10 @@ auth.onAuthStateChanged(async function (user) {
    PWA SERVICE WORKER & BOTTOM DOWNLOAD BUTTONS
    ===================================================== */
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js").catch(function (err) {
-    console.warn("Service worker registration failed:", err);
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./sw.js").catch(function (err) {
+      console.warn("Service worker registration failed:", err);
+    });
   });
 }
 
@@ -1633,7 +1609,6 @@ const downloadModal = $("download-modal");
 const downloadModalTitle = $("download-modal-title");
 const downloadModalDesc = $("download-modal-desc");
 const downloadModalSteps = $("download-modal-steps");
-const downloadDirectLink = $("download-direct-link");
 const modalPwaInstallBtn = $("modal-pwa-install-btn");
 const closeDownloadModal = $("close-download-modal");
 const modalDoneBtn = $("modal-done-btn");
@@ -1663,54 +1638,34 @@ async function triggerPwaPrompt() {
 function openDownloadModal(platform) {
   if (!downloadModal) return;
 
-  downloadDirectLink.hidden = true;
   modalPwaInstallBtn.hidden = true;
   downloadModalSteps.textContent = "";
 
   const list = document.createElement("ol");
 
   if (platform === "android") {
-    downloadModalTitle.textContent = "Google Play / Android App";
-    if (APP_PACKAGES.playStoreUrl) {
-      downloadModalDesc.textContent = "Get the Parking Fee Calculator app on your Android phone or tablet.";
-      downloadDirectLink.href = APP_PACKAGES.playStoreUrl;
-      downloadDirectLink.removeAttribute("download");
-      downloadDirectLink.target = "_blank";
-      downloadDirectLink.rel = "noopener";
-      downloadDirectLink.textContent = "Open in Google Play";
-      downloadDirectLink.hidden = false;
-    } else {
-      downloadModalDesc.textContent = "Install the Android app directly from your browser onto your home screen:";
-      [
-        "Open this page in Google Chrome on your Android device.",
-        "Tap the three-dots menu (⋮) in the top-right corner.",
-        "Tap Install app or Add to Home screen to create the app icon."
-      ].forEach(function (step) {
-        list.appendChild(makeElement("li", step));
-      });
-      downloadModalSteps.appendChild(list);
-    }
+    downloadModalTitle.textContent = "Install on Android";
+    downloadModalDesc.textContent = "Add Parking Fee Calculator to your Android home screen:";
+    [
+      "Open this page in Google Chrome on your Android phone or tablet.",
+      "Tap the three-dots menu (⋮) in the top-right corner.",
+      "Tap Install app or Add to Home screen."
+    ].forEach(function (step) {
+      list.appendChild(makeElement("li", step));
+    });
   } else {
-    downloadModalTitle.textContent = "PC Installer (.EXE) for Windows";
-    if (APP_PACKAGES.pcExeUrl) {
-      downloadModalDesc.textContent = "Download the standalone Windows desktop installer (.exe) for Parking Fee Calculator.";
-      downloadDirectLink.href = APP_PACKAGES.pcExeUrl;
-      downloadDirectLink.setAttribute("download", "");
-      downloadDirectLink.removeAttribute("target");
-      downloadDirectLink.textContent = "Download .EXE";
-      downloadDirectLink.hidden = false;
-    } else {
-      downloadModalDesc.textContent = "Install the standalone Windows PC desktop application right now:";
-      [
-        "Open this page in Google Chrome or Microsoft Edge on Windows.",
-        "Click the Install icon (⊕) on the right side of the address bar, or open the browser menu (⋮ / ⋯) → Apps → Install this site as an app.",
-        "Launch Parking Fee Calculator anytime from your Windows Desktop or Start Menu."
-      ].forEach(function (step) {
-        list.appendChild(makeElement("li", step));
-      });
-      downloadModalSteps.appendChild(list);
-    }
+    downloadModalTitle.textContent = "Install on Windows PC";
+    downloadModalDesc.textContent = "Install Parking Fee Calculator as a desktop app:";
+    [
+      "Open this page in Google Chrome or Microsoft Edge on Windows.",
+      "Click the Install icon (⊕) on the right side of the address bar, or open the browser menu (⋮ / ⋯) → Apps → Install this site as an app.",
+      "Launch Parking Fee Calculator anytime from your Desktop or Start Menu."
+    ].forEach(function (step) {
+      list.appendChild(makeElement("li", step));
+    });
   }
+
+  downloadModalSteps.appendChild(list);
 
   if (deferredInstallPrompt) {
     modalPwaInstallBtn.hidden = false;
@@ -1723,10 +1678,6 @@ function openDownloadModal(platform) {
 
 if (downloadAndroidBtn) {
   downloadAndroidBtn.addEventListener("click", async function () {
-    if (APP_PACKAGES.playStoreUrl) {
-      window.open(APP_PACKAGES.playStoreUrl, "_blank", "noopener");
-      return;
-    }
     const prompted = await triggerPwaPrompt();
     if (!prompted) {
       openDownloadModal("android");
@@ -1736,15 +1687,6 @@ if (downloadAndroidBtn) {
 
 if (downloadPcBtn) {
   downloadPcBtn.addEventListener("click", async function () {
-    if (APP_PACKAGES.pcExeUrl) {
-      const link = document.createElement("a");
-      link.href = APP_PACKAGES.pcExeUrl;
-      link.download = "";
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      return;
-    }
     const prompted = await triggerPwaPrompt();
     if (!prompted) {
       openDownloadModal("pc");

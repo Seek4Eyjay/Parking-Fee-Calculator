@@ -1,15 +1,13 @@
 "use strict";
 
-const CACHE_NAME = "parking-fee-calc-v2";
+const CACHE_NAME = "parking-fee-calc-v1";
 const APP_ASSETS = [
   "./",
   "./index.html",
   "./style.css",
   "./script.js",
   "./manifest.json",
-  "./icon.svg",
-  "./icon-192.png",
-  "./icon-512.png"
+  "./icon.svg"
 ];
 
 self.addEventListener("install", function (event) {
