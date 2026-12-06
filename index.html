@@ -32,8 +32,8 @@
 
       <nav class="nav" id="main-nav" aria-label="Main" hidden>
         <ul class="nav-links">
-          <li><a href="#calculator">Check-in / Out</a></li>
           <li><a href="#parking-map">Parking map</a></li>
+          <li><a href="#checkin-section">Check-in / Out</a></li>
           <li><a href="#rates">Rates</a></li>
           <li><a href="#log">Saved sessions</a></li>
         </ul>
@@ -89,22 +89,96 @@
   <!-- Main App (Hidden until logged in) -->
   <main class="layout" id="calculator" hidden>
 
-    <!-- Left Card: Check-In (Park) or Check-Out (Leave) -->
-    <section class="panel" aria-labelledby="entry-title">
+    <!-- 1. Parking Space Looker & Area Map -->
+    <section class="section section-first wide" id="parking-map" aria-labelledby="map-title">
+      <h2 id="map-title" class="section-title">Parking space <strong>looker &amp; map</strong></h2>
+
+      <div class="stats" id="map-stats"></div>
+
+      <p id="lot-full-banner" class="full-alert" role="status" hidden></p>
+
+      <div class="panel map-toolbar">
+        <div class="map-toolbar-header">
+          <div>
+            <h3>Find a parking slot</h3>
+            <p class="map-subtext" id="size-lock-hint">Vehicle Type is Large: Only green slots for Large vehicles (L-01 to L-50) can be clicked.</p>
+          </div>
+          <div class="map-legend" aria-label="Map color legend">
+            <span class="legend-item"><span class="legend-dot vacant"></span> Green = Vacant</span>
+            <span class="legend-item"><span class="legend-dot taken"></span> Red = Taken</span>
+          </div>
+        </div>
+
+        <div class="map-search-row">
+          <div class="search-input-wrap">
+            <label for="slot-search" class="sr-only">Search parking code or plate</label>
+            <input id="slot-search" type="search" autocomplete="off" placeholder="Search parking code (e.g. L-05, S-12) or plate number...">
+          </div>
+          <button type="button" id="clear-search-btn" class="ghost btn-sm" hidden>Clear search</button>
+        </div>
+      </div>
+
+      <div class="parking-lot-board" id="lot-board">
+        <div class="lot-top-bar">
+          <div class="zone-badges">
+            <span class="zone-pill large-pill" id="zone-large-badge">
+              Left Bays (L-01–L-50): Big Vehicles <strong id="large-zone-count">(50/50)</strong>
+            </span>
+            <span class="zone-pill small-pill" id="zone-small-badge">
+              Right Bays (S-01–S-50): Small Vehicles <strong id="small-zone-count">(50/50)</strong>
+            </span>
+          </div>
+          <button type="button" id="reset-map-btn" class="ghost btn-sm">Reset all slots to vacant</button>
+        </div>
+
+        <div class="lot-scroll-container">
+          <div class="lot-architectural-wrap">
+            <div class="lot-enclosure">
+              <div class="perimeter-road top" aria-hidden="true">
+                <span>DRIVEWAY</span>
+              </div>
+
+              <div class="lot-bays-row" id="lot-bays-row" role="group" aria-label="100 parking spaces arranged in 5 double-loaded bays"></div>
+
+              <div class="perimeter-road bottom" aria-hidden="true">
+                <span>DRIVEWAY</span>
+              </div>
+            </div>
+
+            <div class="lot-right-wing">
+              <div class="gate-lane top">
+                <span class="gate-arrow" aria-hidden="true">◄</span>
+                <span class="gate-text">ENTRANCE<br>/ EXIT</span>
+              </div>
+
+              <div class="right-island" aria-hidden="true"></div>
+
+              <div class="gate-lane bottom">
+                <span class="gate-arrow" aria-hidden="true">◄</span>
+                <span class="gate-text">ENTRANCE<br>/ EXIT</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Left Card: Check-In (Park) or Check-Out (Leave) -->
+    <section class="panel" id="checkin-section" aria-labelledby="entry-title">
       <div class="panel-mode-bar" id="panel-mode-bar" hidden>
         <span class="mode-pill is-checkout" id="mode-pill">Vehicle Check-Out</span>
         <button type="button" id="cancel-checkout-btn" class="ghost btn-sm">Cancel check-out</button>
       </div>
 
       <h2 id="entry-title">Park a vehicle</h2>
-      <p class="panel-guide" id="panel-guide">Choose the vehicle type, pick an available green slot on the map below, and set Time in.</p>
+      <p class="panel-guide" id="panel-guide">Choose the vehicle type, pick an available green slot on the map above, and set Time in.</p>
 
       <form id="fee-form" novalidate>
         <div class="field">
           <label for="selected-slot-display">Parking slot</label>
           <div class="slot-picker-box" id="slot-picker-box">
             <span class="slot-picker-value is-empty" id="selected-slot-display">No slot selected yet</span>
-            <a href="#parking-map" class="slot-jump-link" id="jump-to-map-btn">Pick on map ↓</a>
+            <a href="#lot-board" class="slot-jump-link" id="jump-to-map-btn">Pick on map ↑</a>
           </div>
         </div>
 
@@ -153,7 +227,7 @@
       </form>
     </section>
 
-    <!-- Right Card: Parking Ticket & Payment -->
+    <!-- 3. Right Card: Parking Ticket & Payment -->
     <section class="ticket" aria-labelledby="fee-title">
       <div class="stub" aria-live="polite">
         <h2 id="fee-title">Amount to pay</h2>
@@ -182,81 +256,7 @@
       </div>
     </section>
 
-    <!-- Parking Space Looker & Area Map -->
-    <section class="section wide" id="parking-map" aria-labelledby="map-title">
-      <h2 id="map-title" class="section-title">Parking space <strong>looker &amp; map</strong></h2>
-
-      <div class="stats" id="map-stats"></div>
-
-      <p id="lot-full-banner" class="full-alert" role="status" hidden></p>
-
-      <div class="panel map-toolbar">
-        <div class="map-toolbar-header">
-          <div>
-            <h3>Find a parking slot</h3>
-            <p class="map-subtext" id="size-lock-hint">Vehicle Type is Large: Only green slots for Large vehicles (L-01 to L-50) can be clicked.</p>
-          </div>
-          <div class="map-legend" aria-label="Map color legend">
-            <span class="legend-item"><span class="legend-dot vacant"></span> Green = Vacant</span>
-            <span class="legend-item"><span class="legend-dot taken"></span> Red = Taken</span>
-          </div>
-        </div>
-
-        <div class="map-search-row">
-          <div class="search-input-wrap">
-            <label for="slot-search" class="sr-only">Search parking code or plate</label>
-            <input id="slot-search" type="search" autocomplete="off" placeholder="Search parking code (e.g. L-05, S-12) or plate number...">
-          </div>
-          <button type="button" id="clear-search-btn" class="ghost btn-sm" hidden>Clear search</button>
-        </div>
-      </div>
-
-      <div class="parking-lot-board">
-        <div class="lot-top-bar">
-          <div class="zone-badges">
-            <span class="zone-pill large-pill" id="zone-large-badge">
-              Left Bays (L-01–L-50): Big Vehicles <strong id="large-zone-count">(50/50)</strong>
-            </span>
-            <span class="zone-pill small-pill" id="zone-small-badge">
-              Right Bays (S-01–S-50): Small Vehicles <strong id="small-zone-count">(50/50)</strong>
-            </span>
-          </div>
-          <button type="button" id="reset-map-btn" class="ghost btn-sm">Reset all slots to vacant</button>
-        </div>
-
-        <div class="lot-scroll-container">
-          <div class="lot-architectural-wrap">
-            <div class="lot-enclosure">
-              <div class="perimeter-road top" aria-hidden="true">
-                <span>DRIVEWAY</span>
-              </div>
-
-              <div class="lot-bays-row" id="lot-bays-row" role="group" aria-label="100 parking spaces arranged in 5 double-loaded bays"></div>
-
-              <div class="perimeter-road bottom" aria-hidden="true">
-                <span>DRIVEWAY</span>
-              </div>
-            </div>
-
-            <div class="lot-right-wing">
-              <div class="gate-lane top">
-                <span class="gate-arrow" aria-hidden="true">◄</span>
-                <span class="gate-text">ENTRANCE<br>/ EXIT</span>
-              </div>
-
-              <div class="right-island" aria-hidden="true"></div>
-
-              <div class="gate-lane bottom">
-                <span class="gate-arrow" aria-hidden="true">◄</span>
-                <span class="gate-text">ENTRANCE<br>/ EXIT</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Rules and rates -->
+    <!-- 4. Rules and rates -->
     <section class="section wide" id="rates" aria-labelledby="rates-title">
       <h2 id="rates-title" class="section-title">Parking rules and <strong>rates</strong></h2>
       <div class="stats" id="stats"></div>
@@ -276,7 +276,7 @@
       </div>
     </section>
 
-    <!-- Saved sessions & Revenue Summary -->
+    <!-- 5. Saved sessions & Revenue Summary -->
     <section class="section wide" id="log" aria-labelledby="log-title">
       <h2 id="log-title" class="section-title">Saved <strong>sessions</strong></h2>
 
@@ -328,7 +328,7 @@
           <line x1="8" y1="21" x2="16" y2="21"/>
           <line x1="12" y1="17" x2="12" y2="21"/>
         </svg>
-        <span>Windows PC</span>
+        <span>Windows</span>
       </button>
     </div>
   </section>

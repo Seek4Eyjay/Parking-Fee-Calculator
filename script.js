@@ -62,6 +62,7 @@ const userBadge = $("user-badge");
 const logoutBtn = $("logout-btn");
 const authScreen = $("auth-screen");
 const calculatorMain = $("calculator");
+const checkinSection = $("checkin-section");
 
 const tabLogin = $("tab-login");
 const tabRegister = $("tab-register");
@@ -597,12 +598,12 @@ function updateSlotPickerDisplay() {
     const sizeLabel = selectedVacantSlot.startsWith("L-") ? "Big Vehicle" : "Small Vehicle";
     selectedSlotDisplay.textContent = selectedVacantSlot + " (" + sizeLabel + ")";
     jumpToMapBtn.hidden = false;
-    jumpToMapBtn.textContent = "Change slot ↓";
+    jumpToMapBtn.textContent = "Change slot ↑";
   } else {
     selectedSlotDisplay.classList.add("is-empty");
-    selectedSlotDisplay.textContent = "No slot selected — pick a green slot below";
+    selectedSlotDisplay.textContent = "No slot selected — pick a green slot above";
     jumpToMapBtn.hidden = false;
-    jumpToMapBtn.textContent = "Pick on map ↓";
+    jumpToMapBtn.textContent = "Pick on map ↑";
   }
 }
 
@@ -613,7 +614,7 @@ function switchToCheckinMode(clearInputs = true) {
 
   panelModeBar.hidden = true;
   entryTitle.textContent = "Park a vehicle";
-  panelGuide.textContent = "Select Vehicle type, click an available green slot on the map below, and set Time in.";
+  panelGuide.textContent = "Select Vehicle type, click an available green slot on the map above, and set Time in.";
 
   vehicleSelect.disabled = false;
   vehicleDetailInput.disabled = false;
@@ -674,7 +675,9 @@ function switchToCheckoutMode(slotId) {
   updateSlotPickerDisplay();
   renderParkingMap();
 
-  calculatorMain.scrollIntoView({ behavior: "smooth" });
+  if (checkinSection) {
+    checkinSection.scrollIntoView({ behavior: "smooth" });
+  }
 }
 
 cancelCheckoutBtn.addEventListener("click", function () {
@@ -817,7 +820,9 @@ function createSlotButton(slotId, query, selectedSize) {
       hideNotice();
       updateSlotPickerDisplay();
       renderParkingMap();
-      calculatorMain.scrollIntoView({ behavior: "smooth" });
+      if (checkinSection) {
+        checkinSection.scrollIntoView({ behavior: "smooth" });
+      }
     }
   });
 
@@ -967,7 +972,7 @@ form.addEventListener("submit", async function (event) {
   const plate = plateInput.value.trim().toUpperCase();
 
   if (!selectedVacantSlot) {
-    errorBox.textContent = "Pick an available green parking slot on the map below first.";
+    errorBox.textContent = "Pick an available green parking slot on the map above first.";
     errorBox.hidden = false;
     document.getElementById("parking-map").scrollIntoView({ behavior: "smooth" });
     return;
