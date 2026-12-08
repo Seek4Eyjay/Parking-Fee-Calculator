@@ -2,160 +2,138 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Parking Fee Calculator</title>
   <meta name="theme-color" content="#0b0a3a">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Parking Calc">
-  <title>Parking fee calculator</title>
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="manifest" href="./manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
-<body id="top">
-
+<body>
   <header class="hero">
     <div class="topbar">
       <div class="brand">
-        <a class="logo" href="#top" aria-label="Back to top">
+        <a href="#top" class="logo" aria-label="Parking Fee Calculator home">
           <span class="sign" aria-hidden="true">P</span>
         </a>
         <div class="brand-text">
-          <h1><span>Parking fee</span> <strong>calculator</strong></h1>
-          <p>Assign a parking bay on arrival, then click the bay on departure to calculate and collect payment.</p>
+          <h1><span>Parking</span> <strong>Fee Calculator</strong></h1>
+          <p>Interactive 100-bay parking map, check-in/check-out calculator, session log, and thermal receipts.</p>
         </div>
       </div>
 
-      <nav class="nav" id="main-nav" aria-label="Main" hidden>
+      <nav id="main-nav" class="nav" aria-label="Primary navigation" hidden>
         <ul class="nav-links">
-          <li><a href="#parking-map">Parking map</a></li>
-          <li><a href="#checkin-section">Check-in / Out</a></li>
-          <li><a href="#rates">Rates</a></li>
-          <li><a href="#log">Saved sessions</a></li>
+          <li><a href="#lot-board">Map</a></li>
+          <li><a href="#saved-sessions">Saved sessions</a></li>
+          <li><a href="#rules">Rules &amp; rates</a></li>
         </ul>
         <div class="user-controls">
-          <span class="user-badge" id="user-badge"></span>
-          <button type="button" id="logout-btn" class="pill pill-light btn-sm">Log out</button>
+          <span id="user-badge" class="user-badge">@attendant</span>
+          <button type="button" id="logout-btn" class="ghost btn-sm">Log out</button>
         </div>
       </nav>
     </div>
   </header>
 
-  <p id="load-warning" class="error wide" style="max-width: 1000px; margin: 0 auto 20px;">
-    The calculator did not start. Reload the page or open it in another browser.
-  </p>
+  <div id="load-warning" class="error" role="alert" hidden>
+    Unable to load application scripts. Please refresh the page.
+  </div>
 
-  <!-- Login / Registration Screen -->
-  <section class="auth-wrapper" id="auth-screen" aria-labelledby="auth-title">
+  <!-- Authentication Screen -->
+  <section id="auth-screen" class="auth-wrapper" aria-labelledby="auth-title">
     <div class="panel auth-panel">
-      <div class="auth-tabs" role="tablist">
-        <button type="button" class="auth-tab is-active" id="tab-login" role="tab" aria-selected="true">Log in</button>
-        <button type="button" class="auth-tab" id="tab-register" role="tab" aria-selected="false">Create account</button>
+      <h2 id="auth-title">Attendant sign in</h2>
+      <p id="auth-subtitle" class="auth-subtitle">Sign in to access the parking map, fee calculator, and session log.</p>
+
+      <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+        <button type="button" id="tab-login" class="auth-tab is-active" role="tab" aria-selected="true">Log in</button>
+        <button type="button" id="tab-register" class="auth-tab" role="tab" aria-selected="false">Register</button>
       </div>
 
-      <h2 id="auth-title">Attendant sign in</h2>
-      <p class="auth-subtitle" id="auth-subtitle">Sign in to access the parking map, fee calculator, and session log.</p>
-
       <form id="auth-form" novalidate>
-        <div class="field" id="name-field" hidden>
+        <div id="name-field" class="field" hidden>
           <label for="auth-name">Full name</label>
-          <input id="auth-name" name="name" type="text" maxlength="40" autocomplete="name" placeholder="Example: Juan Dela Cruz">
+          <input type="text" id="auth-name" name="name" placeholder="e.g., Alex Rivera" autocomplete="name">
         </div>
 
         <div class="field">
           <label for="auth-username">Username</label>
-          <input id="auth-username" name="username" type="text" maxlength="20" autocomplete="username" placeholder="Enter your username" required>
+          <input type="text" id="auth-username" name="username" placeholder="e.g., attendant_01" autocomplete="username" required>
         </div>
 
         <div class="field">
           <label for="auth-password">Password</label>
-          <input id="auth-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+          <input type="password" id="auth-password" name="password" placeholder="At least 6 characters" autocomplete="current-password" required>
         </div>
 
         <p id="auth-error" class="error" role="alert" hidden></p>
 
         <div class="actions auth-actions">
-          <button type="submit" class="primary" id="auth-submit">Log in</button>
-          <button type="button" class="ghost" id="demo-btn">Try Demo Account</button>
+          <button type="submit" id="auth-submit" class="primary">Log in</button>
+          <button type="button" id="demo-btn" class="ghost">Try Demo Account</button>
         </div>
       </form>
     </div>
   </section>
 
-  <!-- Main App (Hidden until logged in) -->
-  <main class="layout" id="calculator" hidden>
+  <!-- Main Application -->
+  <main id="calculator" class="layout" hidden>
+    <!-- 1. Interactive Parking Map & Space Looker -->
+    <section id="lot-board" class="wide section section-first" aria-labelledby="map-heading">
+      <h2 id="map-heading" class="section-title">Parking <strong>Lot Map</strong></h2>
 
-    <!-- 1. Parking Space Looker & Area Map -->
-    <section class="section section-first wide" id="parking-map" aria-labelledby="map-title">
-      <h2 id="map-title" class="section-title">Parking space <strong>looker &amp; map</strong></h2>
+      <div id="map-stats" class="mini-stats" aria-live="polite"></div>
 
-      <div class="stats" id="map-stats"></div>
+      <p id="lot-full-banner" class="full-alert" role="alert" hidden></p>
+      <p id="checkin-notice" class="success-note" role="status" aria-live="polite" hidden></p>
 
-      <p id="lot-full-banner" class="full-alert" role="status" hidden></p>
-
-      <div class="panel map-toolbar">
-        <div class="map-toolbar-header">
-          <div>
-            <h3>Find a parking slot</h3>
-            <p class="map-subtext" id="size-lock-hint">Vehicle Type is Large: Only green slots for Large vehicles (L-01 to L-50) can be clicked.</p>
-          </div>
-          <div class="map-legend" aria-label="Map color legend">
-            <span class="legend-item"><span class="legend-dot vacant"></span> Green = Vacant</span>
-            <span class="legend-item"><span class="legend-dot taken"></span> Red = Taken</span>
-          </div>
-        </div>
-
-        <div class="map-search-row">
-          <div class="search-input-wrap">
-            <label for="slot-search" class="sr-only">Search parking code or plate</label>
-            <input id="slot-search" type="search" autocomplete="off" placeholder="Search parking code (e.g. L-05, S-12) or plate number...">
-          </div>
-          <button type="button" id="clear-search-btn" class="ghost btn-sm" hidden>Clear search</button>
-        </div>
-      </div>
-
-      <div class="parking-lot-board" id="lot-board">
+      <div class="parking-lot-board">
         <div class="lot-top-bar">
           <div class="zone-badges">
-            <span class="zone-pill large-pill" id="zone-large-badge">
-              Left Bays (L-01–L-50): Big Vehicles <strong id="large-zone-count">(50/50)</strong>
+            <span class="zone-pill">
+              <strong>Big (L-01–L-50)</strong>
+              <span id="large-zone-count">(50/50)</span>
             </span>
-            <span class="zone-pill small-pill" id="zone-small-badge">
-              Right Bays (S-01–S-50): Small Vehicles <strong id="small-zone-count">(50/50)</strong>
+            <span class="zone-pill">
+              <strong>Small (S-01–S-50)</strong>
+              <span id="small-zone-count">(50/50)</span>
+            </span>
+            <span class="map-legend">
+              <span class="legend-item"><span class="legend-dot vacant" aria-hidden="true"></span>Vacant</span>
+              <span class="legend-item"><span class="legend-dot taken" aria-hidden="true"></span>Taken</span>
             </span>
           </div>
-          <button type="button" id="reset-map-btn" class="ghost btn-sm">Reset all slots to vacant</button>
+
+          <div class="lot-controls-right">
+            <div class="map-inline-search">
+              <label for="slot-search" class="sr-only">Search slot, plate, or vehicle</label>
+              <input type="search" id="slot-search" placeholder="Find slot, plate, or vehicle..." autocomplete="off">
+              <button type="button" id="clear-search-btn" class="ghost btn-xs" hidden>Clear</button>
+            </div>
+            <button type="button" id="reset-map-btn" class="ghost btn-sm">Clear all bays</button>
+          </div>
         </div>
 
         <div class="lot-scroll-container">
           <div class="lot-architectural-wrap">
             <div class="lot-enclosure">
-              <div class="perimeter-road top" aria-hidden="true">
-                <span>DRIVEWAY</span>
-              </div>
-
-              <div class="lot-bays-row" id="lot-bays-row" role="group" aria-label="100 parking spaces arranged in 5 double-loaded bays"></div>
-
-              <div class="perimeter-road bottom" aria-hidden="true">
-                <span>DRIVEWAY</span>
-              </div>
+              <div class="perimeter-road top">PERIMETER DRIVEWAY — NORTH</div>
+              <div id="lot-bays-row" class="lot-bays-row"></div>
+              <div class="perimeter-road bottom">PERIMETER DRIVEWAY — SOUTH</div>
             </div>
 
-            <div class="lot-right-wing">
-              <div class="gate-lane top">
-                <span class="gate-arrow" aria-hidden="true">◄</span>
-                <span class="gate-text">ENTRANCE<br>/ EXIT</span>
+            <div class="lot-right-wing" aria-hidden="true">
+              <div class="gate-lane">
+                <span>IN</span>
+                <span class="gate-arrow">→</span>
               </div>
-
-              <div class="right-island" aria-hidden="true"></div>
-
-              <div class="gate-lane bottom">
-                <span class="gate-arrow" aria-hidden="true">◄</span>
-                <span class="gate-text">ENTRANCE<br>/ EXIT</span>
+              <div class="right-island"></div>
+              <div class="gate-lane">
+                <span>OUT</span>
+                <span class="gate-arrow">←</span>
               </div>
             </div>
           </div>
@@ -163,145 +141,34 @@
       </div>
     </section>
 
-    <!-- 2. Left Card: Check-In (Park) or Check-Out (Leave) -->
-    <section class="panel" id="checkin-section" aria-labelledby="entry-title">
-      <div class="panel-mode-bar" id="panel-mode-bar" hidden>
-        <span class="mode-pill is-checkout" id="mode-pill">Vehicle Check-Out</span>
-        <button type="button" id="cancel-checkout-btn" class="ghost btn-sm">Cancel check-out</button>
-      </div>
+    <!-- 2. Saved Sessions & Revenue Summary (Placed before Rules & Rates) -->
+    <section id="saved-sessions" class="wide section" aria-labelledby="log-heading">
+      <h2 id="log-heading" class="section-title">Saved <strong>Sessions</strong></h2>
 
-      <h2 id="entry-title">Park a vehicle</h2>
-      <p class="panel-guide" id="panel-guide">Choose the vehicle type, pick an available green slot on the map above, and set Time in.</p>
-
-      <form id="fee-form" novalidate>
-        <div class="field">
-          <label for="selected-slot-display">Parking slot</label>
-          <div class="slot-picker-box" id="slot-picker-box">
-            <span class="slot-picker-value is-empty" id="selected-slot-display">No slot selected yet</span>
-            <a href="#lot-board" class="slot-jump-link" id="jump-to-map-btn">Pick on map ↑</a>
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="category">Vehicle type</label>
-          <select id="category" name="category"></select>
-        </div>
-
-        <div class="field">
-          <label for="vehicle-detail">Vehicle detail <span class="optional">(color, brand, and model)</span></label>
-          <input id="vehicle-detail" name="vehicleDetail" type="text" maxlength="50" autocomplete="off" placeholder="Example: White Toyota Vios">
-        </div>
-
-        <div class="field">
-          <label for="plate">Plate number <span class="optional">(optional)</span></label>
-          <input id="plate" name="plate" type="text" maxlength="20" autocomplete="off" placeholder="Example: ABC 1234">
-        </div>
-
-        <div class="field">
-          <label for="entry">Time in</label>
-          <div class="with-action">
-            <input id="entry" name="entry" type="datetime-local" required>
-            <button type="button" id="now-in-btn" class="ghost">Use current time</button>
-          </div>
-        </div>
-
-        <div class="field" id="exit-field" hidden>
-          <label for="exit">Time out</label>
-          <div class="with-action">
-            <input id="exit" name="exit" type="datetime-local">
-            <button type="button" id="now-btn" class="ghost">Use current time</button>
-          </div>
-        </div>
-
-        <p id="error" class="error" role="alert" hidden></p>
-        <div id="checkin-notice" class="success-note" role="status" hidden></div>
-
-        <div class="actions" id="checkin-actions">
-          <button type="submit" class="primary" id="park-submit-btn">Park vehicle in slot</button>
-          <button type="button" id="reset-checkin-btn" class="ghost">Clear</button>
-        </div>
-
-        <div class="actions" id="checkout-actions" hidden>
-          <button type="button" id="calc-checkout-btn" class="primary">Calculate fee</button>
-        </div>
-      </form>
-    </section>
-
-    <!-- 3. Right Card: Parking Ticket & Payment -->
-    <section class="ticket" aria-labelledby="fee-title">
-      <div class="stub" aria-live="polite">
-        <h2 id="fee-title">Amount to pay</h2>
-        <p class="fee is-empty" id="fee-amount">₱--.--</p>
-        <p class="stub-note" id="fee-note">Click a red taken slot on the map when a vehicle is leaving.</p>
-      </div>
-
-      <div class="tear" aria-hidden="true"></div>
-
-      <div class="detail">
-        <p id="placeholder" class="placeholder">
-          <strong>How it works:</strong><br>
-          1. Select vehicle type, click a <strong>green</strong> slot on the map, and park.<br>
-          2. When leaving, search &amp; click the <strong>red</strong> slot, set <strong>Time out</strong>, and click <strong>Paid Now</strong> to free the slot and save to log.
-        </p>
-
-        <div id="result" hidden>
-          <dl class="facts" id="facts"></dl>
-          <h3>How the fee was worked out</h3>
-          <ul class="breakdown" id="breakdown"></ul>
-          <div class="ticket-actions">
-            <button type="button" id="save-btn" class="primary pay-btn">Paid Now &amp; Save to Log</button>
-            <button type="button" id="print-ticket-btn" class="ghost">Print receipt</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4. Rules and rates -->
-    <section class="section wide" id="rates" aria-labelledby="rates-title">
-      <h2 id="rates-title" class="section-title">Parking rules and <strong>rates</strong></h2>
-      <div class="stats" id="stats"></div>
-      <p class="section-note" id="rules-note"></p>
-      <div class="table-card">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Vehicle size</th>
-              <th scope="col">Examples</th>
-              <th scope="col" class="num">Starting fee</th>
-              <th scope="col" class="num">Each full hour</th>
-            </tr>
-          </thead>
-          <tbody id="rates-body"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- 5. Saved sessions & Revenue Summary -->
-    <section class="section wide" id="log" aria-labelledby="log-title">
-      <h2 id="log-title" class="section-title">Saved <strong>sessions</strong></h2>
-
-      <div class="stats" id="revenue-stats"></div>
+      <div id="revenue-stats" class="mini-stats" aria-live="polite"></div>
 
       <div class="log-bar">
         <p id="log-summary" class="log-summary"></p>
         <div class="log-actions">
-          <button type="button" id="export-csv-btn" class="ghost-dark btn-sm" hidden>Export CSV</button>
-          <button type="button" id="clear-log" class="ghost-dark btn-sm" hidden>Clear log</button>
+          <button type="button" id="export-csv-btn" class="ghost btn-sm" hidden>Export CSV</button>
+          <button type="button" id="clear-log" class="ghost btn-sm" hidden>Clear log</button>
         </div>
       </div>
-      <p id="log-empty" class="placeholder">No paid sessions saved yet. Check out a parked vehicle and click Paid Now.</p>
-      <div class="table-card">
+
+      <p id="log-empty" class="placeholder">No paid sessions recorded yet. Click a red (taken) bay to check out and save a payment.</p>
+
+      <div class="table-card" hidden>
         <table id="log-table" hidden>
           <thead>
             <tr>
               <th scope="col">Slot</th>
               <th scope="col">Plate</th>
               <th scope="col">Vehicle</th>
-              <th scope="col">Color, brand &amp; model</th>
+              <th scope="col">Detail</th>
               <th scope="col">Time in</th>
               <th scope="col">Time out</th>
-              <th scope="col">Time parked</th>
-              <th scope="col" class="num">Fee paid</th>
+              <th scope="col">Duration</th>
+              <th scope="col" class="num">Fee</th>
               <th scope="col" class="num">Receipt</th>
             </tr>
           </thead>
@@ -310,9 +177,115 @@
       </div>
     </section>
 
+    <!-- 3. Parking Rules & Rates -->
+    <section id="rules" class="wide section" aria-labelledby="rules-heading">
+      <h2 id="rules-heading" class="section-title">Parking <strong>Rules &amp; Rates</strong></h2>
+
+      <div id="stats" class="mini-stats"></div>
+
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Size class</th>
+              <th scope="col">Accepted vehicles</th>
+              <th scope="col" class="num">Starting fee</th>
+              <th scope="col" class="num">Per full hour</th>
+            </tr>
+          </thead>
+          <tbody id="rates-body"></tbody>
+        </table>
+      </div>
+    </section>
   </main>
 
-  <!-- Bottom App Download Buttons (Outside Sign-In & Outside Saved Sessions) -->
+  <!-- Floating Movable & Resizable Check-In / Check-Out Popup -->
+  <aside id="slot-popover" class="floating-popover" role="dialog" aria-modal="false" aria-labelledby="entry-title" hidden>
+    <div id="popover-drag-handle" class="popover-drag-header">
+      <div class="popover-title-group">
+        <span id="mode-pill" class="mode-pill is-checkin">Check-In</span>
+        <span class="popover-drag-hint">Drag header to move</span>
+      </div>
+      <button type="button" id="close-popover-btn" class="popover-close-btn" aria-label="Close slot window">✕</button>
+    </div>
+
+    <div class="popover-body">
+      <div class="popover-form-pane">
+        <h2 id="entry-title">Park in bay</h2>
+        <p id="panel-guide" class="panel-guide">Enter vehicle details and Time in to assign this bay.</p>
+
+        <div id="slot-picker-box" class="slot-picker-box has-vacant-slot">
+          <span id="selected-slot-display" class="slot-picker-value">L-01</span>
+        </div>
+
+        <form id="fee-form" novalidate>
+          <div class="field">
+            <label for="category">Vehicle type</label>
+            <select id="category" name="category"></select>
+          </div>
+
+          <div class="field">
+            <label for="vehicle-detail">Vehicle detail <span class="optional">(optional)</span></label>
+            <input type="text" id="vehicle-detail" name="vehicleDetail" placeholder="e.g., Silver Toyota Vios" maxlength="50" autocomplete="off">
+          </div>
+
+          <div class="field">
+            <label for="plate">Plate number <span class="optional">(optional)</span></label>
+            <input type="text" id="plate" name="plate" placeholder="e.g., ABC-1234" maxlength="20" autocomplete="off">
+          </div>
+
+          <div class="field">
+            <label for="entry">Time in</label>
+            <div class="with-action">
+              <input type="datetime-local" id="entry" name="entry" required>
+              <button type="button" id="now-in-btn" class="ghost">Current time</button>
+            </div>
+          </div>
+
+          <div id="exit-field" class="field" hidden>
+            <label for="exit">Time out</label>
+            <div class="with-action">
+              <input type="datetime-local" id="exit" name="exit">
+              <button type="button" id="now-btn" class="ghost">Current time</button>
+            </div>
+          </div>
+
+          <p id="error" class="error" role="alert" hidden></p>
+
+          <div id="checkin-actions" class="actions">
+            <button type="submit" id="park-submit-btn" class="primary">Park vehicle in slot</button>
+            <button type="button" id="reset-checkin-btn" class="ghost">Reset</button>
+          </div>
+
+          <div id="checkout-actions" class="actions" hidden>
+            <button type="button" id="calc-checkout-btn" class="primary">Calculate fee</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Fee & Receipt Pane (Appears on the right when resized wide in Check-Out mode) -->
+      <div id="popover-ticket" class="popover-ticket" hidden>
+        <div class="popover-stub">
+          <span class="popover-stub-label">Total due</span>
+          <p id="fee-amount" class="fee is-empty">₱--.--</p>
+          <p id="fee-note" class="stub-note">Set Time out to calculate total fee.</p>
+        </div>
+
+        <div id="result" class="popover-result" hidden>
+          <dl id="facts" class="facts"></dl>
+          <ul id="breakdown" class="breakdown"></ul>
+          <div class="ticket-actions">
+            <button type="button" id="save-btn" class="primary pay-btn">Paid Now &amp; Save</button>
+            <button type="button" id="print-ticket-btn" class="ghost">Print receipt</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="popover-resize-handle" class="popover-resize-handle" title="Drag corner to resize" aria-hidden="true"></div>
+  </aside>
+
+  <!-- Bottom App Download Buttons -->
   <section class="app-download-section" aria-label="Download application">
     <div class="download-buttons">
       <button type="button" id="download-android-btn" class="ghost download-btn">

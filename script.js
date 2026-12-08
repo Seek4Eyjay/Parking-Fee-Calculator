@@ -62,7 +62,6 @@ const userBadge = $("user-badge");
 const logoutBtn = $("logout-btn");
 const authScreen = $("auth-screen");
 const calculatorMain = $("calculator");
-const checkinSection = $("checkin-section");
 
 const tabLogin = $("tab-login");
 const tabRegister = $("tab-register");
@@ -77,16 +76,17 @@ const authError = $("auth-error");
 const authSubmitBtn = $("auth-submit");
 const demoBtn = $("demo-btn");
 
-// Left Form (Check-In & Check-Out)
-const panelModeBar = $("panel-mode-bar");
+// Floating Movable & Resizable Popup Elements
+const slotPopover = $("slot-popover");
+const popoverDragHandle = $("popover-drag-handle");
+const popoverResizeHandle = $("popover-resize-handle");
+const closePopoverBtn = $("close-popover-btn");
 const modePill = $("mode-pill");
-const cancelCheckoutBtn = $("cancel-checkout-btn");
 const entryTitle = $("entry-title");
 const panelGuide = $("panel-guide");
 
 const slotPickerBox = $("slot-picker-box");
 const selectedSlotDisplay = $("selected-slot-display");
-const jumpToMapBtn = $("jump-to-map-btn");
 
 const form = $("fee-form");
 const vehicleSelect = $("category");
@@ -106,10 +106,10 @@ const resetCheckinBtn = $("reset-checkin-btn");
 const checkoutActions = $("checkout-actions");
 const calcCheckoutBtn = $("calc-checkout-btn");
 
-// Right Ticket (Result & Payment)
+// Ticket & Payment inside Popup
+const popoverTicket = $("popover-ticket");
 const feeAmount = $("fee-amount");
 const feeNote = $("fee-note");
-const placeholder = $("placeholder");
 const resultBox = $("result");
 const factsList = $("facts");
 const breakdownList = $("breakdown");
@@ -119,12 +119,9 @@ const printTicketBtn = $("print-ticket-btn");
 // Parking Map & Space Looker
 const mapStatsBox = $("map-stats");
 const lotFullBanner = $("lot-full-banner");
-const sizeLockHint = $("size-lock-hint");
 const slotSearchInput = $("slot-search");
 const clearSearchBtn = $("clear-search-btn");
 
-const zoneLargeBadge = $("zone-large-badge");
-const zoneSmallBadge = $("zone-small-badge");
 const largeZoneCount = $("large-zone-count");
 const smallZoneCount = $("small-zone-count");
 const lotBaysRow = $("lot-bays-row");
@@ -132,7 +129,6 @@ const resetMapBtn = $("reset-map-btn");
 
 // Rules & Saved log
 const statsBox = $("stats");
-const rulesNote = $("rules-note");
 const ratesBody = $("rates-body");
 
 const revenueStatsBox = $("revenue-stats");
@@ -256,6 +252,151 @@ function animateLogoTransition(firstRect) {
     logoLink.removeEventListener("transitionend", cleanup);
   });
 }
+
+/* =====================================================
+   MOVABLE & RESIZABLE POPUP BEHAVIOR
+   ===================================================== */
+let isDraggingPopover = false;
+let dragOffsetX = 0;
+let dragOffsetY = 0;
+
+let isResizingPopover = false;
+let resizeStartX = 0;
+let resizeStartY = 0;
+let resizeStartWidth = 0;
+let resizeStartHeight = 0;
+
+function resetPopoverToNarrowDefault() {
+  if (!slotPopover) return;
+  slotPopover.style.width = "";
+  slotPopover.style.height = "";
+}
+
+function positionPopoverForOpen() {
+  if (!slotPopover) return;
+  const rect = slotPopover.getBoundingClientRect();
+
+  if (!slotPopover.classList.contains("is-dragged")) {
+    const left = Math.max(12, Math.round((window.innerWidth - rect.width) / 2));
+    const top = window.innerWidth <= 600
+      ? Math.max(12, Math.round((window.innerHeight - rect.height) / 2))
+      : Math.max(16, Math.min(110, Math.round((window.innerHeight - rect.height) / 3)));
+    slotPopover.style.left = left + "px";
+    slotPopover.style.top = top + "px";
+    slotPopover.classList.add("is-dragged");
+  } else {
+    const currentLeft = parseFloat(slotPopover.style.left) || 12;
+    const currentTop = parseFloat(slotPopover.style.top) || 16;
+    const maxLeft = Math.max(12, window.innerWidth - rect.width - 12);
+    const maxTop = Math.max(12, window.innerHeight - Math.min(rect.height, window.innerHeight - 24) - 12);
+    slotPopover.style.left = Math.min(maxLeft, Math.max(12, currentLeft)) + "px";
+    slotPopover.style.top = Math.min(maxTop, Math.max(12, currentTop)) + "px";
+  }
+}
+
+function closeSlotPopover() {
+  if (!slotPopover || slotPopover.hidden) return;
+  slotPopover.hidden = true;
+  slotPopover.classList.remove("is-checkout-mode");
+  resetPopoverToNarrowDefault();
+  selectedVacantSlot = null;
+  checkoutSlotId = null;
+  clearError();
+  clearResult();
+  renderParkingMap();
+}
+
+popoverDragHandle.addEventListener("pointerdown", function (event) {
+  if (event.target.closest("button")) return;
+
+  const rect = slotPopover.getBoundingClientRect();
+  slotPopover.style.left = rect.left + "px";
+  slotPopover.style.top = rect.top + "px";
+  slotPopover.classList.add("is-dragged");
+
+  isDraggingPopover = true;
+  dragOffsetX = event.clientX - rect.left;
+  dragOffsetY = event.clientY - rect.top;
+  popoverDragHandle.setPointerCapture(event.pointerId);
+});
+
+popoverDragHandle.addEventListener("pointermove", function (event) {
+  if (!isDraggingPopover) return;
+  const rect = slotPopover.getBoundingClientRect();
+  const maxLeft = Math.max(8, window.innerWidth - rect.width - 8);
+  const maxTop = Math.max(8, window.innerHeight - 52);
+
+  const nextLeft = Math.min(maxLeft, Math.max(8, event.clientX - dragOffsetX));
+  const nextTop = Math.min(maxTop, Math.max(8, event.clientY - dragOffsetY));
+
+  slotPopover.style.left = nextLeft + "px";
+  slotPopover.style.top = nextTop + "px";
+});
+
+popoverDragHandle.addEventListener("pointerup", function (event) {
+  if (!isDraggingPopover) return;
+  isDraggingPopover = false;
+  if (popoverDragHandle.hasPointerCapture(event.pointerId)) {
+    popoverDragHandle.releasePointerCapture(event.pointerId);
+  }
+});
+
+// Corner Resize Handle (supports mouse & touch)
+popoverResizeHandle.addEventListener("pointerdown", function (event) {
+  event.stopPropagation();
+
+  const rect = slotPopover.getBoundingClientRect();
+  slotPopover.style.left = rect.left + "px";
+  slotPopover.style.top = rect.top + "px";
+  slotPopover.style.width = rect.width + "px";
+  slotPopover.style.height = rect.height + "px";
+  slotPopover.classList.add("is-dragged");
+
+  isResizingPopover = true;
+  resizeStartX = event.clientX;
+  resizeStartY = event.clientY;
+  resizeStartWidth = rect.width;
+  resizeStartHeight = rect.height;
+  popoverResizeHandle.setPointerCapture(event.pointerId);
+});
+
+popoverResizeHandle.addEventListener("pointermove", function (event) {
+  if (!isResizingPopover) return;
+  const rect = slotPopover.getBoundingClientRect();
+  const minW = Math.min(290, window.innerWidth - 24);
+  const maxWidth = Math.min(960, window.innerWidth - rect.left - 12);
+  const maxHeight = window.innerHeight - rect.top - 12;
+
+  const nextWidth = Math.min(Math.max(minW, maxWidth), Math.max(minW, resizeStartWidth + (event.clientX - resizeStartX)));
+  const nextHeight = Math.min(Math.max(240, maxHeight), Math.max(240, resizeStartHeight + (event.clientY - resizeStartY)));
+
+  slotPopover.style.width = nextWidth + "px";
+  slotPopover.style.height = nextHeight + "px";
+});
+
+popoverResizeHandle.addEventListener("pointerup", function (event) {
+  if (!isResizingPopover) return;
+  isResizingPopover = false;
+  if (popoverResizeHandle.hasPointerCapture(event.pointerId)) {
+    popoverResizeHandle.releasePointerCapture(event.pointerId);
+  }
+});
+
+closePopoverBtn.addEventListener("click", closeSlotPopover);
+
+// Close popup when clicking outside (unless clicking another slot on the map)
+document.addEventListener("pointerdown", function (event) {
+  if (!slotPopover || slotPopover.hidden) return;
+  if (slotPopover.contains(event.target)) return;
+  if (event.target.closest(".slot-btn")) return;
+  closeSlotPopover();
+});
+
+document.addEventListener("keydown", function (event) {
+  if (event.key === "Escape" && slotPopover && !slotPopover.hidden) {
+    closeSlotPopover();
+  }
+});
 
 /* =====================================================
    THERMAL PARKING RECEIPT PRINTER
@@ -470,7 +611,7 @@ async function enterApp(userObj, animate = true) {
     animateLogoTransition(firstRect);
   }
 
-  switchToCheckinMode(true);
+  closeSlotPopover();
   renderParkingMap();
   renderLog();
 }
@@ -484,11 +625,10 @@ async function logoutUser() {
     await auth.signOut();
   }
 
+  closeSlotPopover();
   currentUser = null;
   log = [];
   occupiedSlots = {};
-  selectedVacantSlot = null;
-  checkoutSlotId = null;
 
   authForm.reset();
   setAuthMode("login");
@@ -577,81 +717,88 @@ demoBtn.addEventListener("click", async function () {
 });
 
 /* =====================================================
-   CHECK-IN & CHECK-OUT WORKFLOW MODES
+   CHECK-IN & CHECK-OUT POPUP WORKFLOW
    ===================================================== */
-function getSelectedVehicleSize() {
-  const vehicle = RULES.vehicles[vehicleSelect.value];
-  return vehicle ? vehicle.size : "large";
-}
+function populateVehicleOptionsForSize(sizeKey) {
+  const prevValue = vehicleSelect.value;
+  vehicleSelect.textContent = "";
 
-function updateSlotPickerDisplay() {
-  slotPickerBox.classList.remove("has-vacant-slot", "has-taken-slot");
+  const size = RULES.sizes[sizeKey];
+  const keys = vehiclesOfSize(sizeKey);
 
-  if (workflowMode === "checkout" && checkoutSlotId) {
-    slotPickerBox.classList.add("has-taken-slot");
-    selectedSlotDisplay.classList.remove("is-empty");
-    selectedSlotDisplay.textContent = checkoutSlotId + " (Taken — Checking Out)";
-    jumpToMapBtn.hidden = true;
-  } else if (selectedVacantSlot) {
-    slotPickerBox.classList.add("has-vacant-slot");
-    selectedSlotDisplay.classList.remove("is-empty");
-    const sizeLabel = selectedVacantSlot.startsWith("L-") ? "Big Vehicle" : "Small Vehicle";
-    selectedSlotDisplay.textContent = selectedVacantSlot + " (" + sizeLabel + ")";
-    jumpToMapBtn.hidden = false;
-    jumpToMapBtn.textContent = "Change slot ↑";
-  } else {
-    selectedSlotDisplay.classList.add("is-empty");
-    selectedSlotDisplay.textContent = "No slot selected — pick a green slot above";
-    jumpToMapBtn.hidden = false;
-    jumpToMapBtn.textContent = "Pick on map ↑";
+  keys.forEach(function (key) {
+    const option = makeElement("option", RULES.vehicles[key].label + " (" + wholeMoney(size.startFee) + " start)");
+    option.value = key;
+    vehicleSelect.appendChild(option);
+  });
+
+  if (keys.includes(prevValue)) {
+    vehicleSelect.value = prevValue;
   }
 }
 
-function switchToCheckinMode(clearInputs = true) {
+function openCheckinPopover(slotId) {
+  const slotSize = slotId.startsWith("L-") ? "large" : "small";
   workflowMode = "checkin";
   checkoutSlotId = null;
-  selectedVacantSlot = null;
+  selectedVacantSlot = slotId;
 
-  panelModeBar.hidden = true;
-  entryTitle.textContent = "Park a vehicle";
-  panelGuide.textContent = "Select Vehicle type, click an available green slot on the map above, and set Time in.";
+  resetPopoverToNarrowDefault();
+  slotPopover.classList.remove("is-checkout-mode");
+  modePill.textContent = "Check-In";
+  modePill.className = "mode-pill is-checkin";
+  entryTitle.textContent = "Park in " + slotId;
+  panelGuide.textContent = "Enter vehicle details and Time in to assign this bay.";
 
+  slotPickerBox.classList.remove("has-taken-slot");
+  slotPickerBox.classList.add("has-vacant-slot");
+  selectedSlotDisplay.textContent = slotId + " (" + (slotSize === "large" ? "Big Vehicle" : "Small Vehicle") + ")";
+
+  populateVehicleOptionsForSize(slotSize);
   vehicleSelect.disabled = false;
   vehicleDetailInput.disabled = false;
   plateInput.disabled = false;
   entryInput.disabled = false;
   nowInButton.hidden = false;
 
+  form.reset();
+  populateVehicleOptionsForSize(slotSize);
+
   exitField.hidden = true;
   exitInput.value = "";
   checkinActions.hidden = false;
   checkoutActions.hidden = true;
-
-  if (clearInputs) {
-    form.reset();
-    hideNotice();
-  }
+  popoverTicket.hidden = true;
 
   clearError();
   clearResult();
-  updateSlotPickerDisplay();
+
+  slotPopover.hidden = false;
+  positionPopoverForOpen();
   renderParkingMap();
 }
 
-function switchToCheckoutMode(slotId) {
+function openCheckoutPopover(slotId) {
   const occupant = occupiedSlots[slotId];
   if (!occupant) return;
 
+  const slotSize = slotId.startsWith("L-") ? "large" : "small";
   workflowMode = "checkout";
   checkoutSlotId = slotId;
   selectedVacantSlot = null;
-  hideNotice();
 
-  panelModeBar.hidden = false;
-  modePill.textContent = "Vehicle Check-Out";
-  entryTitle.textContent = "Check out Slot " + slotId;
-  panelGuide.textContent = "Set Time out (or click Use current time) to see the total fee, then click Paid Now.";
+  resetPopoverToNarrowDefault();
+  slotPopover.classList.add("is-checkout-mode");
+  modePill.textContent = "Check-Out";
+  modePill.className = "mode-pill is-checkout";
+  entryTitle.textContent = "Check out " + slotId;
+  panelGuide.textContent = "Set Time out to calculate fee, then click Paid Now.";
 
+  slotPickerBox.classList.remove("has-vacant-slot");
+  slotPickerBox.classList.add("has-taken-slot");
+  selectedSlotDisplay.textContent = slotId + " (Taken)";
+
+  populateVehicleOptionsForSize(slotSize);
   vehicleSelect.value = occupant.vehicleKey;
   vehicleDetailInput.value = occupant.detail || "";
   plateInput.value = occupant.plate || "";
@@ -667,42 +814,21 @@ function switchToCheckoutMode(slotId) {
   exitInput.value = "";
   checkinActions.hidden = true;
   checkoutActions.hidden = false;
+  popoverTicket.hidden = false;
 
   clearError();
   clearResult();
-  feeNote.textContent = "Set Time out for Slot " + slotId + " to see the total fee.";
+  feeNote.textContent = "Set Time out for " + slotId + " to see the total fee.";
 
-  updateSlotPickerDisplay();
+  slotPopover.hidden = false;
+  positionPopoverForOpen();
   renderParkingMap();
-
-  if (checkinSection) {
-    checkinSection.scrollIntoView({ behavior: "smooth" });
-  }
 }
 
-cancelCheckoutBtn.addEventListener("click", function () {
-  switchToCheckinMode(true);
-});
-
 resetCheckinBtn.addEventListener("click", function () {
-  switchToCheckinMode(true);
-});
-
-vehicleSelect.addEventListener("change", function () {
-  if (workflowMode !== "checkin") return;
-
-  const currentSize = getSelectedVehicleSize();
   if (selectedVacantSlot) {
-    const slotSize = selectedVacantSlot.startsWith("L-") ? "large" : "small";
-    if (slotSize !== currentSize) {
-      selectedVacantSlot = null;
-    }
+    openCheckinPopover(selectedVacantSlot);
   }
-
-  clearError();
-  hideNotice();
-  updateSlotPickerDisplay();
-  renderParkingMap();
 });
 
 nowInButton.addEventListener("click", function () {
@@ -767,12 +893,12 @@ async function persistSlotsState() {
   }
 }
 
-function createSlotButton(slotId, query, selectedSize) {
-  const zoneSize = slotId.startsWith("L-") ? "large" : "small";
+function createSlotButton(slotId, query) {
   const occupant = occupiedSlots[slotId];
   const isTaken = Boolean(occupant);
-  const isSelected = (workflowMode === "checkin" && selectedVacantSlot === slotId) ||
-                     (workflowMode === "checkout" && checkoutSlotId === slotId);
+  const isSelected = (!slotPopover.hidden) &&
+    ((workflowMode === "checkin" && selectedVacantSlot === slotId) ||
+     (workflowMode === "checkout" && checkoutSlotId === slotId));
 
   let matchesSearch = true;
   if (query) {
@@ -792,11 +918,8 @@ function createSlotButton(slotId, query, selectedSize) {
   }
   btn.className = classes;
 
-  if (!isTaken && zoneSize !== selectedSize) {
-    btn.disabled = true;
-    btn.title = slotId + " — Locked (Select a " + RULES.sizes[zoneSize].label.toLowerCase() + " in Vehicle type first)";
-  } else if (!isTaken) {
-    btn.title = slotId + " — VACANT";
+  if (!isTaken) {
+    btn.title = slotId + " — VACANT (Click to park)";
   } else {
     btn.title = slotId + " — TAKEN (" + occupant.label + (occupant.plate ? ", " + occupant.plate : "") + ")";
   }
@@ -809,20 +932,11 @@ function createSlotButton(slotId, query, selectedSize) {
   btn.appendChild(subSpan);
 
   btn.addEventListener("click", function () {
+    hideNotice();
     if (isTaken) {
-      switchToCheckoutMode(slotId);
+      openCheckoutPopover(slotId);
     } else {
-      if (workflowMode === "checkout") {
-        switchToCheckinMode(true);
-      }
-      selectedVacantSlot = slotId;
-      clearError();
-      hideNotice();
-      updateSlotPickerDisplay();
-      renderParkingMap();
-      if (checkinSection) {
-        checkinSection.scrollIntoView({ behavior: "smooth" });
-      }
+      openCheckinPopover(slotId);
     }
   });
 
@@ -844,29 +958,31 @@ function renderParkingMap() {
   const statItems = [
     {
       number: largeVacant + " / " + RULES.capacity.large,
-      label: "Big vehicle spaces vacant",
+      label: "Big vehicle bays",
       isFull: largeVacant === 0,
-      statusText: largeVacant === 0 ? "Big Zone Full" : "Available"
+      statusText: largeVacant === 0 ? "Full" : "Open"
     },
     {
       number: smallVacant + " / " + RULES.capacity.small,
-      label: "Small vehicle spaces vacant",
+      label: "Small vehicle bays",
       isFull: smallVacant === 0,
-      statusText: smallVacant === 0 ? "Small Zone Full" : "Available"
+      statusText: smallVacant === 0 ? "Full" : "Open"
     },
     {
       number: totalVacant + " / " + totalCapacity,
-      label: "Total spaces available (" + totalOccupied + " taken)",
+      label: "Total vacant (" + totalOccupied + " taken)",
       isFull: totalVacant === 0,
-      statusText: totalVacant === 0 ? "Parking Area Full" : "Lot Open"
+      statusText: totalVacant === 0 ? "Lot Full" : "Available"
     }
   ];
 
   statItems.forEach(function (item) {
-    const card = makeElement("div", undefined, "stat" + (item.isFull ? " is-full" : ""));
-    card.appendChild(makeElement("p", item.number, "stat-number"));
-    card.appendChild(makeElement("p", item.label, "stat-label"));
-    card.appendChild(makeElement("span", item.statusText, "stat-pill " + (item.isFull ? "full" : "open")));
+    const card = makeElement("div", undefined, "mini-stat" + (item.isFull ? " is-full" : ""));
+    const left = makeElement("div", undefined, "mini-stat-left");
+    left.appendChild(makeElement("span", item.label, "mini-stat-label"));
+    left.appendChild(makeElement("span", item.number, "mini-stat-number"));
+    card.appendChild(left);
+    card.appendChild(makeElement("span", item.statusText, "mini-stat-pill " + (item.isFull ? "full" : "open")));
     mapStatsBox.appendChild(card);
   });
 
@@ -883,20 +999,8 @@ function renderParkingMap() {
     lotFullBanner.hidden = true;
   }
 
-  const selectedSize = getSelectedVehicleSize();
   largeZoneCount.textContent = "(" + largeVacant + "/" + RULES.capacity.large + ")";
   smallZoneCount.textContent = "(" + smallVacant + "/" + RULES.capacity.small + ")";
-
-  zoneLargeBadge.classList.toggle("is-active-zone", workflowMode === "checkin" && selectedSize === "large");
-  zoneSmallBadge.classList.toggle("is-active-zone", workflowMode === "checkin" && selectedSize === "small");
-
-  if (workflowMode === "checkin") {
-    sizeLockHint.textContent = selectedSize === "large"
-      ? "Vehicle Type is Large: Only green slots for Large vehicles (L-01 to L-50) can be clicked."
-      : "Vehicle Type is Small: Only green slots for Small vehicles (S-01 to S-50) can be clicked.";
-  } else {
-    sizeLockHint.textContent = "Checking out Slot " + checkoutSlotId + ". Click any other red slot to switch.";
-  }
 
   const query = slotSearchInput.value.trim().toLowerCase();
   lotBaysRow.textContent = "";
@@ -910,7 +1014,7 @@ function renderParkingMap() {
 
     const leftCol = makeElement("div", undefined, "bay-col");
     bay.leftSlots.forEach(function (slotId) {
-      leftCol.appendChild(createSlotButton(slotId, query, selectedSize));
+      leftCol.appendChild(createSlotButton(slotId, query));
     });
 
     const spine = makeElement("div", undefined, "bay-spine");
@@ -921,7 +1025,7 @@ function renderParkingMap() {
 
     const rightCol = makeElement("div", undefined, "bay-col");
     bay.rightSlots.forEach(function (slotId) {
-      rightCol.appendChild(createSlotButton(slotId, query, selectedSize));
+      rightCol.appendChild(createSlotButton(slotId, query));
     });
 
     stallsWrap.appendChild(leftCol);
@@ -954,7 +1058,7 @@ resetMapBtn.addEventListener("click", async function () {
 
   occupiedSlots = {};
   await persistSlotsState();
-  switchToCheckinMode(true);
+  closeSlotPopover();
   renderParkingMap();
 });
 
@@ -963,20 +1067,13 @@ resetMapBtn.addEventListener("click", async function () {
    ===================================================== */
 form.addEventListener("submit", async function (event) {
   event.preventDefault();
-  if (workflowMode !== "checkin") return;
+  if (workflowMode !== "checkin" || !selectedVacantSlot) return;
 
   clearError();
   hideNotice();
 
   const detail = vehicleDetailInput.value.trim();
   const plate = plateInput.value.trim().toUpperCase();
-
-  if (!selectedVacantSlot) {
-    errorBox.textContent = "Pick an available green parking slot on the map above first.";
-    errorBox.hidden = false;
-    document.getElementById("parking-map").scrollIntoView({ behavior: "smooth" });
-    return;
-  }
 
   const vehicleKey = vehicleSelect.value;
   const vehicle = RULES.vehicles[vehicleKey];
@@ -1003,7 +1100,7 @@ form.addEventListener("submit", async function (event) {
     return;
   }
   if (!entryInput.value) {
-    showError({ field: entryInput, message: "Enter Time in or click Use current time." });
+    showError({ field: entryInput, message: "Enter Time in or click Current time." });
     return;
   }
 
@@ -1039,10 +1136,7 @@ form.addEventListener("submit", async function (event) {
   parkSubmitBtn.disabled = false;
   parkSubmitBtn.textContent = "Park vehicle in slot";
 
-  selectedVacantSlot = null;
-  form.reset();
-  updateSlotPickerDisplay();
-  renderParkingMap();
+  closeSlotPopover();
 
   showNoticeWithPrint(
     "Parked! " + vehicle.label + (plate ? " (" + plate + ")" : "") + " is now in Slot " + parkedSlotId + ".",
@@ -1085,7 +1179,7 @@ function runCheckoutCalculation() {
   clearError();
 
   if (!exitInput.value) {
-    showError({ field: exitInput, message: "Set Time out or click Use current time." });
+    showError({ field: exitInput, message: "Set Time out or click Current time." });
     return;
   }
 
@@ -1154,24 +1248,20 @@ function addFact(label, value) {
 
 function showResult(data) {
   const vehicle = RULES.vehicles[data.vehicleKey];
-  const size = RULES.sizes[vehicle.size];
 
   feeAmount.textContent = money(data.fee);
   feeAmount.classList.remove("is-empty");
-  feeNote.textContent = "Slot " + data.slotId + " • " + vehicle.label + " parked for " + formatDuration(data.minutes);
+  feeNote.textContent = vehicle.label + " parked for " + formatDuration(data.minutes);
 
   factsList.textContent = "";
-  addFact("Parking slot", data.slotId);
-  addFact("Vehicle", vehicle.label + " (" + size.label.toLowerCase() + ")" + (data.plate ? ", " + data.plate : ""));
+  addFact("Vehicle", vehicle.label + (data.plate ? " (" + data.plate + ")" : ""));
   if (data.detail) {
-    addFact("Vehicle detail", data.detail);
+    addFact("Detail", data.detail);
   }
   addFact("Time in", formatDateTime(data.entry));
   addFact("Time out", formatDateTime(data.exit));
-  addFact("Time parked", formatDuration(data.minutes));
   const leftoverMinutes = data.minutes % 60;
-  addFact("Full hours", plural(data.hours, "hour") + (leftoverMinutes ? " (" + plural(leftoverMinutes, "minute") + " not charged)" : ""));
-  addFact("Rate", money(size.startFee) + " to start, plus " + money(RULES.perFullHour) + " for each full hour");
+  addFact("Duration", formatDuration(data.minutes) + (leftoverMinutes ? " (" + leftoverMinutes + "m free)" : ""));
 
   breakdownList.textContent = "";
   data.lines.forEach(function (line) {
@@ -1182,9 +1272,8 @@ function showResult(data) {
   });
 
   saveButton.disabled = false;
-  saveButton.textContent = "Paid Now & Save to Log";
+  saveButton.textContent = "Paid Now & Save";
 
-  placeholder.hidden = true;
   resultBox.hidden = false;
 
   resultBox.classList.remove("fresh");
@@ -1196,9 +1285,8 @@ function clearResult() {
   lastResult = null;
   feeAmount.textContent = RULES.currency + "--.--";
   feeAmount.classList.add("is-empty");
-  feeNote.textContent = "Click a red taken slot on the map when a vehicle is leaving.";
+  feeNote.textContent = "Set Time out to calculate total fee.";
   resultBox.hidden = true;
-  placeholder.hidden = false;
 }
 
 function showError(problem) {
@@ -1217,13 +1305,13 @@ function clearError() {
 }
 
 /* =====================================================
-   "PAID NOW & SAVE TO LOG" -> TURNS RED SLOT BACK TO GREEN
+   "PAID NOW & SAVE" -> TURNS RED SLOT BACK TO GREEN
    ===================================================== */
 saveButton.addEventListener("click", async function () {
   if (!lastResult || !currentUser) return;
 
   saveButton.disabled = true;
-  saveButton.textContent = "Processing payment...";
+  saveButton.textContent = "Saving...";
 
   const paidSlotId = lastResult.slotId;
   const record = {
@@ -1246,7 +1334,7 @@ saveButton.addEventListener("click", async function () {
     saveDemoLog();
     saveDemoSlots();
     renderLog();
-    switchToCheckinMode(true);
+    closeSlotPopover();
     showNoticeWithPrint(
       "Payment recorded! Slot " + paidSlotId + " is now VACANT (Green).",
       "Print receipt",
@@ -1263,7 +1351,7 @@ saveButton.addEventListener("click", async function () {
     log.push(savedRecord);
     renderLog();
 
-    switchToCheckinMode(true);
+    closeSlotPopover();
     showNoticeWithPrint(
       "Payment recorded! Slot " + paidSlotId + " is now VACANT (Green).",
       "Print receipt",
@@ -1272,7 +1360,7 @@ saveButton.addEventListener("click", async function () {
   } catch (error) {
     console.error("Failed to save paid session:", error);
     saveButton.disabled = false;
-    saveButton.textContent = "Paid Now & Save to Log";
+    saveButton.textContent = "Paid Now & Save";
     alert("Could not save to the database. Check your internet connection.");
   }
 });
@@ -1331,25 +1419,34 @@ function renderRevenueStats() {
     {
       number: money(todayRevenue),
       label: "Today's revenue",
-      sub: plural(todayCount, "vehicle") + " checked out today"
+      sub: plural(todayCount, "vehicle") + " out today",
+      pillText: "Today",
+      pillClass: "open"
     },
     {
       number: money(allTimeRevenue),
       label: "All-time revenue",
-      sub: plural(log.length, "paid session") + " total"
+      sub: plural(log.length, "paid session") + " total",
+      pillText: "Total",
+      pillClass: "accent"
     },
     {
       number: peakHour >= 0 ? formatHourRange(peakHour) : "No traffic yet",
       label: "Peak arrival hour",
-      sub: (peakHour >= 0 ? plural(peakCount, "vehicle") + " • " : "") + occupancyPct + "% lot occupied now"
+      sub: (peakHour >= 0 ? plural(peakCount, "vehicle") + " • " : "") + occupancyPct + "% occupied",
+      pillText: occupancyPct + "% Full",
+      pillClass: occupancyPct === 100 ? "full" : "open"
     }
   ];
 
   cards.forEach(function (item) {
-    const card = makeElement("div", undefined, "stat");
-    card.appendChild(makeElement("p", item.number, "stat-number"));
-    card.appendChild(makeElement("p", item.label, "stat-label"));
-    card.appendChild(makeElement("p", item.sub, "stat-sub"));
+    const card = makeElement("div", undefined, "mini-stat");
+    const left = makeElement("div", undefined, "mini-stat-left");
+    left.appendChild(makeElement("span", item.label, "mini-stat-label"));
+    left.appendChild(makeElement("span", item.number, "mini-stat-number"));
+    left.appendChild(makeElement("span", item.sub, "mini-stat-sub"));
+    card.appendChild(left);
+    card.appendChild(makeElement("span", item.pillText, "mini-stat-pill " + item.pillClass));
     revenueStatsBox.appendChild(card);
   });
 }
@@ -1533,15 +1630,6 @@ function renderRules() {
     const size = RULES.sizes[sizeKey];
     const keys = vehiclesOfSize(sizeKey);
 
-    const group = document.createElement("optgroup");
-    group.label = size.groupLabel;
-    keys.forEach(function (key) {
-      const option = makeElement("option", RULES.vehicles[key].label);
-      option.value = key;
-      group.appendChild(option);
-    });
-    vehicleSelect.appendChild(group);
-
     const examples = keys.map(function (key) { return RULES.vehicles[key].label; }).join(", ");
     const row = makeElement("tr");
     row.appendChild(makeElement("td", size.label));
@@ -1552,17 +1640,33 @@ function renderRules() {
   });
 
   [
-    { number: wholeMoney(RULES.sizes.large.startFee), label: "Large vehicle starting fee" },
-    { number: wholeMoney(RULES.sizes.small.startFee), label: "Small vehicle starting fee" },
-    { number: "+" + wholeMoney(RULES.perFullHour), label: "Added for every full hour" }
+    {
+      number: wholeMoney(RULES.sizes.large.startFee),
+      label: "Large vehicle starting fee",
+      pillText: "Large",
+      pillClass: "open"
+    },
+    {
+      number: wholeMoney(RULES.sizes.small.startFee),
+      label: "Small vehicle starting fee",
+      pillText: "Small",
+      pillClass: "open"
+    },
+    {
+      number: "+" + wholeMoney(RULES.perFullHour),
+      label: "Added for every full hour",
+      pillText: "Hourly",
+      pillClass: "accent"
+    }
   ].forEach(function (stat) {
-    const card = makeElement("div", undefined, "stat");
-    card.appendChild(makeElement("p", stat.number, "stat-number"));
-    card.appendChild(makeElement("p", stat.label, "stat-label"));
+    const card = makeElement("div", undefined, "mini-stat");
+    const left = makeElement("div", undefined, "mini-stat-left");
+    left.appendChild(makeElement("span", stat.label, "mini-stat-label"));
+    left.appendChild(makeElement("span", stat.number, "mini-stat-number"));
+    card.appendChild(left);
+    card.appendChild(makeElement("span", stat.pillText, "mini-stat-pill " + stat.pillClass));
     statsBox.appendChild(card);
   });
-
-  rulesNote.textContent = "Minutes that do not make a full hour are not charged. There is no free parking time.";
 }
 
 /* ---------- Start ---------- */
@@ -1659,7 +1763,7 @@ function openDownloadModal(platform) {
       list.appendChild(makeElement("li", step));
     });
   } else {
-    downloadModalTitle.textContent = "Install on Windows PC";
+    downloadModalTitle.textContent = "Install on Windows";
     downloadModalDesc.textContent = "Install Parking Fee Calculator as a desktop app:";
     [
       "Open this page in Google Chrome or Microsoft Edge on Windows.",
