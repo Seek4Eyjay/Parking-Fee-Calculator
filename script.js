@@ -154,6 +154,9 @@ let checkoutSlotId = null;
 
 let isRegistering = false;
 let isInitialAuthCheck = true;
+let isSavingSession = false;
+let isParkingVehicle = false;
+let activeAuthUid = null;
 
 /* ---------- Small helpers ---------- */
 function money(amount) {
@@ -575,6 +578,12 @@ function clearAuthError() {
 }
 
 async function enterApp(userObj, animate = true) {
+  const uidKey = userObj.isDemo ? "demo" : userObj.uid;
+  if (activeAuthUid === uidKey && currentUser && currentUser.uid === uidKey) {
+    return;
+  }
+  activeAuthUid = uidKey;
+
   const firstRect = animate && logoLink ? logoLink.getBoundingClientRect() : null;
 
   if (userObj.isDemo) {
@@ -620,6 +629,7 @@ async function logoutUser() {
   const firstRect = logoLink ? logoLink.getBoundingClientRect() : null;
   const wasDemo = currentUser && currentUser.isDemo;
 
+  activeAuthUid = null;
   clearDemoStorage();
   if (!wasDemo && auth.currentUser) {
     await auth.signOut();
@@ -629,6 +639,7 @@ async function logoutUser() {
   currentUser = null;
   log = [];
   occupiedSlots = {};
+  hideNotice();
 
   authForm.reset();
   setAuthMode("login");
@@ -707,6 +718,7 @@ demoBtn.addEventListener("click", async function () {
     await auth.signOut();
   }
 
+  activeAuthUid = null;
   try {
     sessionStorage.setItem(DEMO_ACTIVE_KEY, "true");
     sessionStorage.setItem(DEMO_LOG_KEY, "[]");
@@ -875,7 +887,7 @@ const ARCHITECTURAL_BAYS = [
   }
 ];
 
-async function persistSlotsState() {
+async function saveSingleSlotToCloud(slotId, slotData) {
   if (!currentUser) return;
 
   if (currentUser.isDemo) {
@@ -883,14 +895,47 @@ async function persistSlotsState() {
     return;
   }
 
+  // Use dot notation with update() so only this single slot key is added/updated
+  // without merging stale keys back into occupiedSlots.
   try {
-    await db.collection("users").doc(currentUser.uid).set(
-      { occupiedSlots: occupiedSlots },
+    await userDocRef().update({
+      ["occupiedSlots." + slotId]: slotData
+    });
+  } catch (error) {
+    // Fallback if user document didn't exist yet
+    await userDocRef().set(
+      { occupiedSlots: { [slotId]: slotData } },
       { merge: true }
     );
-  } catch (error) {
-    console.error("Failed to save parking map state:", error);
   }
+}
+
+async function removeSingleSlotFromCloud(slotId) {
+  if (!currentUser) return;
+
+  if (currentUser.isDemo) {
+    saveDemoSlots();
+    return;
+  }
+
+  // Explicitly delete the nested slot field in Firestore using FieldValue.delete()
+  await userDocRef().update({
+    ["occupiedSlots." + slotId]: firebase.firestore.FieldValue.delete()
+  });
+}
+
+async function clearAllSlotsInCloud() {
+  if (!currentUser) return;
+
+  if (currentUser.isDemo) {
+    saveDemoSlots();
+    return;
+  }
+
+  await userDocRef().set(
+    { occupiedSlots: {} },
+    { merge: true }
+  );
 }
 
 function createSlotButton(slotId, query) {
@@ -1056,10 +1101,15 @@ resetMapBtn.addEventListener("click", async function () {
   if (Object.keys(occupiedSlots).length === 0) return;
   if (!window.confirm("Mark all 100 parking spaces (Big & Small) as vacant?")) return;
 
-  occupiedSlots = {};
-  await persistSlotsState();
-  closeSlotPopover();
-  renderParkingMap();
+  try {
+    occupiedSlots = {};
+    await clearAllSlotsInCloud();
+    closeSlotPopover();
+    renderParkingMap();
+  } catch (error) {
+    console.error("Failed to clear all bays:", error);
+    alert("Could not clear bays in the database. Check your internet connection.");
+  }
 });
 
 /* =====================================================
@@ -1067,7 +1117,7 @@ resetMapBtn.addEventListener("click", async function () {
    ===================================================== */
 form.addEventListener("submit", async function (event) {
   event.preventDefault();
-  if (workflowMode !== "checkin" || !selectedVacantSlot) return;
+  if (workflowMode !== "checkin" || !selectedVacantSlot || isParkingVehicle) return;
 
   clearError();
   hideNotice();
@@ -1110,12 +1160,12 @@ form.addEventListener("submit", async function (event) {
     return;
   }
 
+  isParkingVehicle = true;
   parkSubmitBtn.disabled = true;
   parkSubmitBtn.textContent = "Parking...";
 
   const parkedSlotId = selectedVacantSlot;
-  const parkedRecord = {
-    slotId: parkedSlotId,
+  const slotPayload = {
     vehicleKey: vehicleKey,
     label: vehicle.label,
     detail: detail,
@@ -1123,26 +1173,27 @@ form.addEventListener("submit", async function (event) {
     timeIn: entry.toISOString()
   };
 
-  occupiedSlots[parkedSlotId] = {
-    vehicleKey: parkedRecord.vehicleKey,
-    label: parkedRecord.label,
-    detail: parkedRecord.detail,
-    plate: parkedRecord.plate,
-    timeIn: parkedRecord.timeIn
-  };
+  try {
+    occupiedSlots[parkedSlotId] = slotPayload;
+    await saveSingleSlotToCloud(parkedSlotId, slotPayload);
 
-  await persistSlotsState();
+    const parkedRecord = Object.assign({ slotId: parkedSlotId }, slotPayload);
+    closeSlotPopover();
 
-  parkSubmitBtn.disabled = false;
-  parkSubmitBtn.textContent = "Park vehicle in slot";
-
-  closeSlotPopover();
-
-  showNoticeWithPrint(
-    "Parked! " + vehicle.label + (plate ? " (" + plate + ")" : "") + " is now in Slot " + parkedSlotId + ".",
-    "Print entry stub",
-    () => printReceipt(parkedRecord, "checkin")
-  );
+    showNoticeWithPrint(
+      "Parked! " + vehicle.label + (plate ? " (" + plate + ")" : "") + " is now in Slot " + parkedSlotId + ".",
+      "Print entry stub",
+      () => printReceipt(parkedRecord, "checkin")
+    );
+  } catch (error) {
+    delete occupiedSlots[parkedSlotId];
+    console.error("Failed to save parked vehicle:", error);
+    alert("Could not save slot to database. Check your internet connection.");
+  } finally {
+    isParkingVehicle = false;
+    parkSubmitBtn.disabled = false;
+    parkSubmitBtn.textContent = "Park vehicle in slot";
+  }
 });
 
 /* =====================================================
@@ -1203,6 +1254,11 @@ function runCheckoutCalculation() {
   }
 
   const occupant = occupiedSlots[checkoutSlotId];
+  if (!occupant) {
+    showError({ field: exitInput, message: "This slot is already vacant." });
+    return;
+  }
+
   const vehicleKey = occupant.vehicleKey;
   const result = calculateFee(vehicleKey, entry, exit);
 
@@ -1308,33 +1364,42 @@ function clearError() {
    "PAID NOW & SAVE" -> TURNS RED SLOT BACK TO GREEN
    ===================================================== */
 saveButton.addEventListener("click", async function () {
-  if (!lastResult || !currentUser) return;
+  if (!lastResult || !currentUser || isSavingSession) return;
 
+  isSavingSession = true;
   saveButton.disabled = true;
   saveButton.textContent = "Saving...";
 
-  const paidSlotId = lastResult.slotId;
+  const snapshotResult = lastResult;
+  const paidSlotId = snapshotResult.slotId;
+
+  // Deterministic session ID prevents duplicates even if clicked twice or retried
+  const safeEntryStamp = snapshotResult.entry.toISOString().replace(/[^0-9]/g, "");
+  const deterministicId = paidSlotId + "_" + safeEntryStamp;
+
   const record = {
     slotId: paidSlotId,
-    vehicleKey: lastResult.vehicleKey,
-    plate: lastResult.plate,
-    label: lastResult.label,
-    detail: lastResult.detail,
-    entry: lastResult.entry.toISOString(),
-    exit: lastResult.exit.toISOString(),
-    minutes: lastResult.minutes,
-    fee: lastResult.fee,
+    vehicleKey: snapshotResult.vehicleKey,
+    plate: snapshotResult.plate,
+    label: snapshotResult.label,
+    detail: snapshotResult.detail,
+    entry: snapshotResult.entry.toISOString(),
+    exit: snapshotResult.exit.toISOString(),
+    minutes: snapshotResult.minutes,
+    fee: snapshotResult.fee,
     createdAtMs: Date.now()
   };
 
-  delete occupiedSlots[paidSlotId];
-
   if (currentUser.isDemo) {
-    log.push(record);
+    delete occupiedSlots[paidSlotId];
+    if (!log.some((item) => item.id === deterministicId)) {
+      log.push(Object.assign({ id: deterministicId }, record));
+    }
     saveDemoLog();
     saveDemoSlots();
     renderLog();
     closeSlotPopover();
+    isSavingSession = false;
     showNoticeWithPrint(
       "Payment recorded! Slot " + paidSlotId + " is now VACANT (Green).",
       "Print receipt",
@@ -1344,11 +1409,23 @@ saveButton.addEventListener("click", async function () {
   }
 
   try {
-    const docRef = await userSessionsRef().add(record);
-    await persistSlotsState();
+    // Run a single atomic Firestore batch:
+    // 1. Write the session using a deterministic doc ID (prevents duplicates)
+    // 2. Delete occupiedSlots.<paidSlotId> from the user's document
+    const batch = db.batch();
+    const sessionDocRef = userSessionsRef().doc(deterministicId);
+    batch.set(sessionDocRef, record);
+    batch.update(userDocRef(), {
+      ["occupiedSlots." + paidSlotId]: firebase.firestore.FieldValue.delete()
+    });
+    await batch.commit();
 
-    const savedRecord = Object.assign({ id: docRef.id }, record);
-    log.push(savedRecord);
+    delete occupiedSlots[paidSlotId];
+
+    const savedRecord = Object.assign({ id: deterministicId }, record);
+    if (!log.some((item) => item.id === deterministicId)) {
+      log.push(savedRecord);
+    }
     renderLog();
 
     closeSlotPopover();
@@ -1362,6 +1439,8 @@ saveButton.addEventListener("click", async function () {
     saveButton.disabled = false;
     saveButton.textContent = "Paid Now & Save";
     alert("Could not save to the database. Check your internet connection.");
+  } finally {
+    isSavingSession = false;
   }
 });
 
@@ -1466,20 +1545,25 @@ async function loadCloudData() {
     return;
   }
   try {
+    // Prefer fresh server data on login so recently cleared slots are never restored from cache
     const [userSnap, sessionsSnap] = await Promise.all([
-      userDocRef().get(),
-      userSessionsRef().get()
+      userDocRef().get({ source: "server" }).catch(() => userDocRef().get()),
+      userSessionsRef().get({ source: "server" }).catch(() => userSessionsRef().get())
     ]);
 
-    if (userSnap.exists && userSnap.data().occupiedSlots) {
-      occupiedSlots = userSnap.data().occupiedSlots;
+    if (userSnap.exists && userSnap.data() && userSnap.data().occupiedSlots) {
+      occupiedSlots = Object.assign({}, userSnap.data().occupiedSlots);
     } else {
       occupiedSlots = {};
     }
 
+    const seenIds = new Set();
     const items = [];
     sessionsSnap.forEach(function (doc) {
-      items.push(Object.assign({ id: doc.id }, doc.data()));
+      if (!seenIds.has(doc.id)) {
+        seenIds.add(doc.id);
+        items.push(Object.assign({ id: doc.id }, doc.data()));
+      }
     });
     items.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
     log = items;
